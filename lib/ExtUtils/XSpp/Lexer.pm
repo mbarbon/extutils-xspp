@@ -172,7 +172,7 @@ sub yylex {
         my $nl = $2;
 
         if( $line =~ m/^(.*?)\%}(.*)$/ ) {
-          $$buf = "%}$2$nl";
+          $$buf = "%}$2$nl" . $$buf;
           $line = $1;
         }
 
