@@ -1,0 +1,107 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            perl: '5.20'
+            multi_thread: false
+          - os: ubuntu-latest
+            perl: '5.32'
+            multi_thread: false
+          - os: ubuntu-latest
+            perl: '5.38'
+            multi_thread: false
+          - os: ubuntu-latest
+            perl: '5.40'
+            multi_thread: false
+          - os: ubuntu-latest
+            perl: '5.40'
+            multi_thread: true
+          - os: ubuntu-latest
+            perl: 'latest'
+            multi_thread: false
+            dist_check: true
+          - os: macos-latest
+            perl: 'latest'
+            multi_thread: false
+          - os: windows-latest
+            perl: 'latest'
+            distribution: strawberry
+            multi_thread: true
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Perl
+        uses: shogo82148/actions-setup-perl@v1
+        with:
+          perl-version: ${{ matrix.perl }}
+          distribution: ${{ matrix.distribution || 'default' }}
+          multi-thread: ${{ matrix.multi_thread }}
+
+      - name: Verify ithreads support
+        if: matrix.multi_thread
+        run: perl -MConfig -e 'die "Expected ithreads-enabled Perl" unless $Config{useithreads}'
+
+      - name: Install dependencies
+        run: >-
+          cpanm --notest
+          Module::Build
+          Parse::Yapp
+          Test::Base
+          Test::Differences
+          ExtUtils::ParseXS
+          ExtUtils::Typemaps
+          Test::Pod
+
+      - name: Configure
+        run: perl Build.PL
+
+      - name: Build
+        run: perl Build
+
+      - name: Run tests
+        run: prove -b -v t/
+
+      - name: Author POD tests and disttest
+        if: matrix.dist_check
+        env:
+          AUTHOR_TESTS: '1'
+        run: |
+          prove -b -v t/zzz_pod.t
+          perl Build distmeta
+          perl Build distcheck
+          perl Build disttest
+
+  test-32bit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build and test (32-bit i386)
+        run: |
+          docker run --rm -v "${{ github.workspace }}:/src:ro" i386/perl:5.38 \
+            sh -ec '
+              cp -a /src /tmp/work
+              cd /tmp/work
+              cpanm --notest \
+                Module::Build \
+                Parse::Yapp \
+                Test::Base \
+                Test::Differences \
+                ExtUtils::ParseXS \
+                ExtUtils::Typemaps
+              perl Build.PL
+              perl Build
+              prove -b -v t/
+            '
