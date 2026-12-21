@@ -7,6 +7,7 @@ use if -d 'blib' => 'blib';
 use Config;
 use File::Spec ();
 use File::Temp ();
+use Text::ParseWords ();
 use Test::More tests => 4;
 
 use ExtUtils::ParseXS;
@@ -112,25 +113,28 @@ print $xs_fh $cpp_stubs . $generated->{'-'};
 close $xs_fh;
 
 my $pxs = ExtUtils::ParseXS->new;
-my $pxs_ok = eval {
+eval {
     $pxs->process_file(
         filename   => $xs_file,
         output     => $cpp_file,
         Cplusplus  => 1,
         prototypes => 0,
     );
-    1;
 };
 is($@, '', 'ExtUtils::ParseXS ran without dying');
 is($pxs->report_error_count, 0, 'ExtUtils::ParseXS reported 0 errors');
 
 SKIP: {
+    skip 'MSVC ccflags are not compatible with g++/clang++', 1
+        if $^O eq 'MSWin32' && ($Config{cc} || '') =~ /\bcl\b/i;
+
     my $core_dir = File::Spec->catdir($Config{archlibexp}, 'CORE');
     my $extern_h = File::Spec->catfile($core_dir, 'EXTERN.h');
     skip 'Perl CORE headers not available', 1 unless -f $extern_h;
 
     my $cxx;
     for my $cand (qw(c++ g++ clang++)) {
+        no warnings 'exec';
         if (open my $vh, '-|', $cand, '--version') {
             my $ver = <$vh>;
             close $vh;
@@ -146,13 +150,13 @@ SKIP: {
         $cxx,
         '-fsyntax-only',
         "-I$core_dir",
-        split(/\s+/, $Config{ccflags} || ''),
+        Text::ParseWords::shellwords($Config{ccflags} || ''),
         $cpp_file,
     );
     # Filter out C-only warning/std flags that g++/clang++ reject in C++ mode
     @cmd = grep {
         $_ ne ''
-        && $_ !~ /^-W(?:strict-prototypes|missing-prototypes|old-style-definition|declaration-after-statement|implicit-int)$/
+        && $_ !~ /^-W(?:strict-prototypes|missing-prototypes|old-style-definition|declaration-after-statement|implicit-int|bad-function-cast|nested-externs|implicit-function-declaration)$/
         && $_ !~ /^-std=c/
     } @cmd;
 
