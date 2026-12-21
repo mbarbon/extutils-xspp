@@ -3,8 +3,11 @@
 use strict;
 use warnings;
 use if -d 'blib' => 'blib';
-use Test::More tests => 25;
+use Test::More tests => 30;
+use File::Spec ();
+use File::Temp ();
 
+use ExtUtils::XSpp::Cmd;
 use ExtUtils::XSpp::Parser;
 use ExtUtils::XSpp::Exception;
 use ExtUtils::XSpp::Node::Class;
@@ -127,4 +130,47 @@ use ExtUtils::XSpp::Typemap::wrapper;
     );
     is($d2->base_classes->[0]->perl_name, 'ResetBase',
         'reset_classes clears class registry');
+}
+
+# ExtUtils::XSpp::Cmd::xspp
+{
+    # Unknown option returns non-zero
+    {
+        local @ARGV = ('--no-such-option');
+        my $warn = '';
+        local $SIG{__WARN__} = sub { $warn .= join('', @_) };
+        my $rc = ExtUtils::XSpp::Cmd::xspp();
+        is($rc, 1, 'Cmd::xspp returns 1 on invalid option');
+    }
+
+    # Missing filename returns non-zero with usage warning
+    {
+        local @ARGV = ();
+        my $warn = '';
+        local $SIG{__WARN__} = sub { $warn .= join('', @_) };
+        my $rc = ExtUtils::XSpp::Cmd::xspp();
+        is($rc, 1, 'Cmd::xspp returns 1 when filename is missing');
+        like($warn, qr/Usage:/, 'Cmd::xspp warns with usage on missing file');
+    }
+
+    # Valid .xsp file returns 0 and emits XS to STDOUT
+    {
+        my $dir = File::Temp::tempdir(CLEANUP => 1);
+        my $file = File::Spec->catfile($dir, 'cmd_test.xsp');
+        open my $fh, '>', $file or die "open '$file': $!";
+        print $fh "%module{CmdTest};\n%package{CmdTest};\nint id(int x);\n";
+        close $fh;
+
+        ExtUtils::XSpp::Typemap::reset_typemaps();
+        local @ARGV = ($file);
+        open my $out_fh, '>', \my $out or die $!;
+        my $rc;
+        {
+            local *STDOUT = $out_fh;
+            $rc = ExtUtils::XSpp::Cmd::xspp();
+        }
+        is($rc, 0, 'Cmd::xspp returns 0 on valid input file');
+        like($out, qr/MODULE=CmdTest PACKAGE=CmdTest/,
+            'Cmd::xspp writes generated XS to STDOUT');
+    }
 }
