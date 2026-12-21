@@ -10,7 +10,7 @@ Revision history for Perl extension ExtUtils::XSpp.
         - Fix lexer infinite loop and EOF handling without trailing newline,
           and make get_lex_mode read the top of the mode stack.
         - Fix value_list grammar typo ($_[3] instead of $_[2]) and allow
-          double / long double in basic_type.
+          double / long double in type_name (rejecting unsigned double).
         - Fix class_static method codegen and package_static ST() indexing.
         - Fix Node::Argument::print dropping default 0, and preserve
           pointer depth and pointer+reference (e.g. Foo*&) in Node::Type.
