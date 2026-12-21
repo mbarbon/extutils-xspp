@@ -141,29 +141,20 @@ XSP
         name    => 'x',
         default => 0,
     );
-    TODO: {
-        local $TODO = 'Bug 8: Node::Argument::print drops default value 0';
-        is($arg->print, 'int x = 0', 'Argument::print preserves default 0');
-    }
+    is($arg->print, 'int x = 0', 'Argument::print preserves default 0');
 }
 
 # 9. Node::Type pointer depth > 1 and pointer+reference print
 {
     my $t2 = ExtUtils::XSpp::Node::Type->new(base => 'char', pointer => 2);
-    TODO: {
-        local $TODO = 'Bug 9: Node::Type clamps pointer => 2 to 1';
-        is($t2->is_pointer, 2, 'pointer => 2 preserved');
-    }
+    is($t2->is_pointer, 2, 'pointer => 2 preserved');
 
     my $pr = ExtUtils::XSpp::Node::Type->new(
         base      => 'Foo',
         pointer   => 1,
         reference => 1,
     );
-    TODO: {
-        local $TODO = 'Bug 9: Node::Type::print drops & when is_pointer is set';
-        is($pr->print, 'Foo*&', 'Type::print emits Foo*&');
-    }
+    is($pr->print, 'Foo*&', 'Type::print emits Foo*&');
 }
 
 # 10. %alias with reference return type / call_function_code

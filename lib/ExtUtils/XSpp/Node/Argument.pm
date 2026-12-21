@@ -70,7 +70,7 @@ sub print {
   return join( ' ',
                $this->type->print( $state ),
                $this->name,
-               ( $this->default ?
+               ( $this->has_default ?
                  ( '=', $this->default ) : () ) );
 }
 
