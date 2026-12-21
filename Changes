@@ -7,6 +7,8 @@ Revision history for Perl extension ExtUtils::XSpp.
           missing newlines, missing handler argument validation, and
           missing Carp import in Exception.pm.
         - Fix multiple inheritance overwriting @ISA[0] instead of pushing.
+        - Fix lexer infinite loop and EOF handling without trailing newline,
+          and make get_lex_mode read the top of the mode stack.
 
 0.19  Thu Jul  2 21:47:07 CEST 2026
         - Tentative fix for ExtUtils::ParseXS in blead.

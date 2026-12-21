@@ -84,20 +84,14 @@ XSP
         alarm 0;
     };
     alarm 0;
-    TODO: {
-        local $TODO = 'Bug 4: special block at EOF without trailing newline hangs lexer';
-        is($@, '', 'special block at EOF without trailing newline does not hang');
-        like(($out || {})->{'-'} || '', qr/int x = 1;/, 'special block content emitted');
-    }
+    is($@, '', 'special block at EOF without trailing newline does not hang');
+    like(($out || {})->{'-'} || '', qr/int x = 1;/, 'special block content emitted');
 
     my $eof_comment = eval {
         open local *STDERR, '>', \my $err;
         gen("%module{Foo};\n// trailing comment");
     };
-    TODO: {
-        local $TODO = 'Bug 4: // comment at EOF without trailing newline';
-        ok(!$@ && defined $eof_comment, '// comment at EOF without newline parses cleanly');
-    }
+    ok(!$@ && defined $eof_comment, '// comment at EOF without newline parses cleanly');
 }
 
 # 5. value_list in XSP.yp uses $_[3] not $_[2]
@@ -324,10 +318,7 @@ XSP
     my $p = ExtUtils::XSpp::Grammar->new;
     ExtUtils::XSpp::Grammar::push_lex_mode($p, 'outer');
     ExtUtils::XSpp::Grammar::push_lex_mode($p, 'inner');
-    TODO: {
-        local $TODO = 'Bug 18: get_lex_mode reads [0] instead of [-1]';
-        is(ExtUtils::XSpp::Grammar::get_lex_mode($p), 'inner', 'get_lex_mode returns top of stack');
-    }
+    is(ExtUtils::XSpp::Grammar::get_lex_mode($p), 'inner', 'get_lex_mode returns top of stack');
 }
 
 # 19. Parser::get_errors returns error list after parse error
