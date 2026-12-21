@@ -335,6 +335,9 @@ sub print {
   if( !$this->is_method && $fname =~ /^(.*)::(\w+)$/ ) {
     my $pcname = $1;
     $fname = $2;
+    if( !defined $state->{current_module} ) {
+      die "No current module: remember to add a %module{} directive";
+    }
     my $cur_module = $state->{current_module}->to_string;
     $out .= <<EOT;
 $cur_module PACKAGE=$pcname
@@ -617,7 +620,7 @@ sub set_ret_typemap {
 sub arg_typemap {
   my ($this, $index) = @_;
 
-  die "Invalid index" unless $index < @{$this->{ARGUMENTS}};
+  die "Invalid index" unless $index >= 0 && $index < @{$this->{ARGUMENTS}};
   die "Typemap not available yet" unless $this->{TYPEMAPS}{ARGUMENTS};
   return $this->{TYPEMAPS}{ARGUMENTS}[$index];
 }
@@ -625,7 +628,7 @@ sub arg_typemap {
 sub set_arg_typemap {
   my ($this, $index, $typemap) = @_;
 
-  die "Invalid index" unless $index < @{$this->{ARGUMENTS}};
+  die "Invalid index" unless $index >= 0 && $index < @{$this->{ARGUMENTS}};
   $this->{TYPEMAPS}{ARGUMENTS}[$index] = $typemap;
 }
 
