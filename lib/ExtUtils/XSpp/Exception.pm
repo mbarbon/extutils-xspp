@@ -1,6 +1,7 @@
 package ExtUtils::XSpp::Exception;
 use strict;
 use warnings;
+use Carp ();
 
 require ExtUtils::XSpp::Exception::unknown;
 require ExtUtils::XSpp::Exception::simple;
@@ -273,6 +274,17 @@ sub add_exception {
 
   $ExceptionsByName{$exception->name} = $exception;
   #push @{$ExceptionsByType{$exception->print} }, $exception;
+  return();
+}
+
+=head2 reset_exceptions
+
+Clears the global registry of C<%exception> mappings.
+
+=cut
+
+sub reset_exceptions {
+  %ExceptionsByName = ();
   return();
 }
 

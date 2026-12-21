@@ -2,6 +2,7 @@
 
 use strict;
 use warnings;
+use lib q{.};
 use t::lib::XSP::Test tests => 6;
 
 # monkeypatch print methods to test conditionals are parsed correctly

@@ -40,6 +40,17 @@ methods in the class handle.
 # parser or created by plugins; does not include dummy base class objects
 my %all_classes;
 
+=head2 reset_classes
+
+Clears the global registry of parsed class definitions.
+
+=cut
+
+sub reset_classes {
+  %all_classes = ();
+  return();
+}
+
 sub init {
   my $this = shift;
   my %args = @_;
@@ -141,7 +152,7 @@ EOT
       my $base = $b->perl_name;
 
       $out .= <<EOT;
-        av_store( isa, 0, newSVpv( "$base", 0 ) );
+        av_push( isa, newSVpv( "$base", 0 ) );
 EOT
     }
 

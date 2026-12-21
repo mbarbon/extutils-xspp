@@ -85,4 +85,11 @@ sub perl_function_name {
 sub _call_code { return "new " . $_[0]->class->cpp_name .
                    '(' . $_[1] . ')'; }
 
+sub print_declaration {
+    my( $this ) = @_;
+
+    return $this->cpp_name . '( ' .
+           join( ', ', map $_->print, @{$this->arguments} ) . ')';
+}
+
 1;

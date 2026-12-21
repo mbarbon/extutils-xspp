@@ -1,5 +1,38 @@
 Revision history for Perl extension ExtUtils::XSpp.
 
+(unreleased)
+        - Fix extra closing parenthesis in %alias croak() call.
+        - Fix %alias dispatch when return typemap uses call_function_code.
+        - Fix Exception::object undeclared variable, Exception::perlcode
+          missing newlines, missing handler argument validation, and
+          missing Carp import in Exception.pm.
+        - Fix multiple inheritance overwriting @ISA[0] instead of pushing.
+        - Fix lexer infinite loop, CRLF trailing-CR capture, and EOF
+          handling without trailing newline, and make get_lex_mode read
+          the top of the mode stack.
+        - Fix value_list grammar typo ($_[3] instead of $_[2]) and allow
+          double / long double in type_name (rejecting unsigned double).
+        - Fix class_static method codegen and package_static ST() indexing.
+        - Fix Node::Argument::print dropping default 0, and preserve
+          pointer depth and pointer+reference (e.g. Foo*&) in Node::Type.
+        - Add Exception::reset_exceptions() and Node::Class::reset_classes()
+          and use them in the test harness.
+        - Fix Typemap::reset_typemaps() clearing %TypemapsByName, import Carp
+          in Typemap.pm, and delegate xs_*/name in Typemap::wrapper.
+        - Fix Driver typemap parse error handling, MODULE=-targeted TYPEMAP
+          placement, and xsubpp signal-exit detection.
+        - Validate CLI options and required filename in Cmd.pm.
+        - Check yapp exit status in inc/My/Build.pm.
+        - Dispatch parsed class-header %any tags to class tag plugins
+          (note: tags immediately before '{' remain limited by LALR(1)
+          grammar; class-body %Tag; remains preferred).
+        - Honor typemap call_function_code/call_parameter_code in Member
+          accessors and fix _setter error message.
+        - Add missing %module and negative index guards in Node::Function,
+          and fix print_declaration() on Function/Constructor/Destructor.
+        - Populate Parser::get_errors() from yyerror.
+        - Preserve plugin compile errors in Parser::load_plugin().
+
 0.19  Thu Jul  2 21:47:07 CEST 2026
         - Tentative fix for ExtUtils::ParseXS in blead.
 

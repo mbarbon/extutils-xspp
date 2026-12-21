@@ -2,6 +2,7 @@
 
 use strict;
 use warnings;
+use lib q{.};
 use t::lib::XSP::Test tests => 2;
 
 # monkeypatch Enum/EnumValue just to test that they were parsed correctly

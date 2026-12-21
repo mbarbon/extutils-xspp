@@ -33,10 +33,16 @@ our @EXPORT = qw(xspp);
 
 sub xspp {
     my( @typemap_files, $xsubpp, $xsubpp_args );
-    GetOptions( 'typemap=s'       => \@typemap_files,
-                'xsubpp:s'        => \$xsubpp,
-                'xsubpp-args=s'   => \$xsubpp_args,
-                );
+    my $ok = GetOptions( 'typemap=s'       => \@typemap_files,
+                         'xsubpp:s'        => \$xsubpp,
+                         'xsubpp-args=s'   => \$xsubpp_args,
+                         );
+    if (!$ok || !@ARGV) {
+        warn "Usage: xspp [--typemap=...] [--xsubpp[=path] [--xsubpp-args=...]] <file.xsp>\n"
+            if $ok && !@ARGV;
+        exit 1 unless defined wantarray;
+        return 1;
+    }
     $xsubpp = 'xsubpp' if defined $xsubpp && !length $xsubpp;
 
     my $driver = ExtUtils::XSpp::Driver->new

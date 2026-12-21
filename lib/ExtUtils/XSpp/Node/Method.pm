@@ -71,7 +71,7 @@ sub _call_code {
 sub _call_code_aliased {
     my( $self, $alias_name, $arg_string ) = @_;
 
-    if( $self->package_static ) {
+    if( $self->package_static || $self->class_static ) {
         return $self->class->cpp_name . '::' .
                $alias_name . '(' . $arg_string . ')';
     } else {

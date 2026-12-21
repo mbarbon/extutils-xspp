@@ -56,4 +56,10 @@ sub perl_function_name {
 
 sub ret_type { undef }
 
+sub print_declaration {
+    my( $this ) = @_;
+
+    return '~' . $this->cpp_name . '( )';
+}
+
 1;

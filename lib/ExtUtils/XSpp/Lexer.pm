@@ -78,6 +78,7 @@ my %keywords = ( const           => 1,
                  short           => 1,
                  long            => 1,
                  int             => 1,
+                 double          => 1,
                  char            => 1,
                  void            => 1,
                  package_static  => 1,
@@ -90,7 +91,7 @@ my %keywords = ( const           => 1,
                  enum            => 1,
                  );
 
-sub get_lex_mode { return $_[0]->YYData->{LEX}{MODES}[0] || '' }
+sub get_lex_mode { return $_[0]->YYData->{LEX}{MODES}[-1] || '' }
 
 sub push_lex_mode {
   my( $p, $mode ) = @_;
@@ -166,11 +167,12 @@ sub yylex {
     if( get_lex_mode( $_[0] ) eq 'special' ) {
       if( $$buf =~ s/^%}// ) {
         return ( 'CLSPECIAL', '%}' );
-      } elsif( $$buf =~ s/^([^\n]*)\n$// ) {
+      } elsif( $$buf =~ s/^([^\r\n]*)(\r\n|\r|\n|\z)// ) {
         my $line = $1;
+        my $nl = $2;
 
         if( $line =~ m/^(.*?)\%}(.*)$/ ) {
-          $$buf = "%}$2\n";
+          $$buf = "%}$2$nl" . $$buf;
           $line = $1;
         }
 
@@ -186,7 +188,7 @@ sub yylex {
         my $v = $1;
         return ( 'INTEGER', $v ) if $v =~ /^[+-]?\d+$/;
         return ( 'FLOAT', $v );
-      } elsif( $$buf =~ s/^\/\/(.*)(?:\r\n|\r|\n)// ) {
+      } elsif( $$buf =~ s/^\/\/([^\r\n]*)(?:\r\n|\r|\n|\z)// ) {
         return ( 'COMMENT', [ $1 ] );
       } elsif( $$buf =~ /^\/\*/ ) {
         my @rows;
@@ -207,7 +209,7 @@ sub yylex {
                       | :: | :
                        )//x ) {
         return ( $tokens{$1}, $1 );
-      } elsif( $$buf =~ s/^(INCLUDE(?:_COMMAND)?:.*)(?:\r\n|\r|\n)// ) {
+      } elsif( $$buf =~ s/^(INCLUDE(?:_COMMAND)?:[^\r\n]*)(?:\r\n|\r|\n|\z)// ) {
         return ( 'RAW_CODE', "$1\n" );
       } elsif( $$buf =~ s/^([a-zA-Z_]\w*)// ) {
         return ( $1, $1 ) if exists $keywords{$1};
@@ -215,7 +217,7 @@ sub yylex {
         return ( 'ID', $1 );
       } elsif( $$buf =~ s/^("[^"]*")// ) {
         return ( 'QUOTED_STRING', $1 );
-      } elsif( $$buf =~ s/^(#\s*(if|ifdef|ifndef|else|elif|endif)\b.*)(?:\r\n|\r|\n)// ) {
+      } elsif( $$buf =~ s/^(#\s*(if|ifdef|ifndef|else|elif|endif)\b[^\r\n]*)(?:\r\n|\r|\n|\z)// ) {
         my $symbol;
         if( $2 eq 'else' || $2 eq 'elif' || $2 eq 'endif' ) {
           pop_conditional( $_[0] );
@@ -225,7 +227,7 @@ sub yylex {
         }
 
         return ( 'PREPROCESSOR', [ $1, $symbol ] );
-      } elsif( $$buf =~ s/^(#.*)(?:\r\n|\r|\n)// ) {
+      } elsif( $$buf =~ s/^(#[^\r\n]*)(?:\r\n|\r|\n|\z)// ) {
         return ( 'RAW_CODE', $1 );
       } else {
         die $$buf;
@@ -239,12 +241,16 @@ sub yyerror {
   my $buf = $data->{BUFFER};
   my $fh = $data->{FH};
 
-  print STDERR "Error: line " . $fh->input_line_number . " (Current token type: '",
-    $_[0]->YYCurtok, "') (Current value: '",
-    $_[0]->YYCurval, '\') Buffer: "', ( $buf ? $$buf : '--empty buffer--' ),
-      q{"} . "\n";
-  print STDERR "Expecting: (", ( join ", ", map { "'$_'" } $_[0]->YYExpect ),
-        ")\n";
+  my $msg = "Error: line " . $fh->input_line_number . " (Current token type: '"
+    . ( defined $_[0]->YYCurtok ? $_[0]->YYCurtok : '' ) . "') (Current value: '"
+    . ( defined $_[0]->YYCurval ? $_[0]->YYCurval : '' ) . '\') Buffer: "'
+    . ( $buf ? $$buf : '--empty buffer--' ) . qq{"\n}
+    . "Expecting: (" . join( ", ", map { "'$_'" } $_[0]->YYExpect ) . ")\n";
+
+  if( $_[0]->YYData->{PARSER} ) {
+    push @{$_[0]->YYData->{PARSER}{ERRORS}}, $msg;
+  }
+  print STDERR $msg;
 }
 
 sub make_const { $_[0]->{CONST} = 1; $_[0] }
@@ -310,6 +316,7 @@ sub create_class {
   my( $parser, $name, $bases, $metadata, $methods, $condition ) = @_;
   my %args = @$metadata;
   _merge_keys( 'catch', \%args, $metadata );
+  _merge_keys( 'tag', \%args, $metadata );
 
   my $class = ExtUtils::XSpp::Node::Class->new( %args, # <-- catch only for now
                                                 cpp_name     => $name,
@@ -361,6 +368,18 @@ sub create_class {
         positional               => $any->{POSITIONAL_ARGUMENTS},
         any_named_arguments      => $any->{NAMED_ARGUMENTS},
         any_positional_arguments => $any->{POSITIONAL_ARGUMENTS},
+        );
+
+    $class->add_methods( @$nodes );
+  }
+
+  foreach my $tag ( @{$args{tag} || []} ) {
+    my $nodes = $parser->YYData->{PARSER}->handle_class_tag_plugins
+      ( $class, $tag->{any},
+        named                    => $tag->{named},
+        positional               => $tag->{positional},
+        any_named_arguments      => $tag->{named},
+        any_positional_arguments => $tag->{positional},
         );
 
     $class->add_methods( @$nodes );

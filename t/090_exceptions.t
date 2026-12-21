@@ -2,6 +2,7 @@
 
 use strict;
 use warnings;
+use lib q{.};
 use t::lib::XSP::Test tests => 9;
 
 run_diff xsp_stdout => 'expected';
@@ -217,7 +218,7 @@ foo( int a )
       SV* objsv;
       objsv = eval_pv("PerlClass->new()", 1);
       errsv = get_sv("@", TRUE);
-      sv_setsv(errsv, exception_object);
+      sv_setsv(errsv, objsv);
       croak(NULL);
     }
     catch (...) {
@@ -252,8 +253,8 @@ foo( int a )
       SV* errsv;
       SV* excsv;
       excsv = eval_pv(
-        "some"
-        "perl"
+        "some\n"
+        "perl\n"
         "code",
         1
       );

@@ -378,6 +378,8 @@ nconsttype:
 type_name:
     class_name
   | basic_type
+  | 'double'
+  | 'long' 'double'             { 'long double' }
   | 'void'
   | 'unsigned'                  { 'unsigned int' }
   | 'unsigned' basic_type       { 'unsigned' . ' ' . $_[2] }
@@ -440,7 +442,7 @@ value:          INTEGER
 
 value_list:
     value
-  | value_list COMMA value      { "$_[1], $_[2]" }
+  | value_list COMMA value      { "$_[1], $_[3]" }
   |                             { "" }
   ;
 

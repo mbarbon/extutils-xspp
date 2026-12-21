@@ -19,7 +19,7 @@ sub init {
   my %args = @_;
 
   $this->{BASE}          = $normalize{$args{base}} || $args{base};
-  $this->{POINTER}       = $args{pointer} ? 1 : 0;
+  $this->{POINTER}       = $args{pointer} ? int($args{pointer}) : 0;
   $this->{REFERENCE}     = $args{reference} ? 1 : 0;
   $this->{CONST}         = $args{const} ? 1 : 0;
   $this->{TEMPLATE_ARGS} = $args{template_args} || [];
@@ -78,8 +78,8 @@ sub print {
                ( $this->is_const ? 'const ' : '' ),
                $this->base_type,
                $this->print_tmpl_args,
-               ( $this->is_pointer ? ( '*' x $this->is_pointer ) :
-                 $this->is_reference ? '&' : '' ) );
+               ( $this->is_pointer ? ( '*' x $this->is_pointer ) : '' ),
+               ( $this->is_reference ? '&' : '' ) );
 }
 
 

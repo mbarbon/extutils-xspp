@@ -3,7 +3,7 @@ use strict;
 use warnings;
 use base 'ExtUtils::XSpp::Exception';
 
-sub _dl { return defined( $_[0] ) && length( $_[0] ) ? $_[0] : undef }
+sub _dl { return defined( $_[0] ) && $_[0] =~ /\S/ ? $_[0] : undef }
 
 sub init {
   my $this = shift;
@@ -11,6 +11,10 @@ sub init {
   my %args = @_;
 
   $this->{PERL_EXCEPTION_CLASS} = _dl( $args{perl_class} || $args{arg1} );
+  Carp::croak(
+    "Missing Perl exception class for 'object' exception handler '"
+    . ($this->name || '') . "'"
+  ) unless defined $this->{PERL_EXCEPTION_CLASS};
 }
 
 sub handler_code {
@@ -28,7 +32,7 @@ catch ($ctype& e) {
   SV* objsv;
   objsv = eval_pv("$pclass->new()", 1);
   errsv = get_sv("@", TRUE);
-  sv_setsv(errsv, exception_object);
+  sv_setsv(errsv, objsv);
   croak(NULL);
 }
 HERE

@@ -15,7 +15,8 @@ sub ACTION_code {
         !$self->up_to_date( [ 'XSP.yp' ],
                             [ $grammar_module ] ) ) {
         $self->do_system( 'yapp', '-v', '-m', 'ExtUtils::XSpp::Grammar', '-s',
-                          '-o', $grammar_module, 'XSP.yp' );
+                          '-o', $grammar_module, 'XSP.yp' )
+            or die "yapp failed to generate '$grammar_module'";
 
         # Replace the copy Parse::Yapp::Driver with a package in
         # our own namespace hierarchy

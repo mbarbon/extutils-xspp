@@ -1,5 +1,7 @@
 package ExtUtils::XSpp::Typemap::wrapper;
 
+use strict;
+use warnings;
 use base 'ExtUtils::XSpp::Typemap';
 
 sub init {
@@ -10,6 +12,10 @@ sub init {
 }
 
 sub type { shift->{TYPEMAP}->type( @_ ) }
+sub xs_type { shift->{TYPEMAP}->xs_type( @_ ) }
+sub xs_input_code { shift->{TYPEMAP}->xs_input_code( @_ ) }
+sub xs_output_code { shift->{TYPEMAP}->xs_output_code( @_ ) }
+sub name { shift->{TYPEMAP}->name( @_ ) }
 sub cpp_type { shift->{TYPEMAP}->cpp_type( @_ ) }
 sub input_code { shift->{TYPEMAP}->input_code( @_ ) }
 sub precall_code { shift->{TYPEMAP}->precall_code( @_ ) }

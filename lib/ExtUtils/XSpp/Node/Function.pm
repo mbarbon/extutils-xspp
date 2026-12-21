@@ -221,7 +221,7 @@ sub print {
   # compute the precall code, XS argument list and C++ argument list using
   # the typemap information
   if( $args && @$args ) {
-    my $has_self = $this->is_method ? 1 : 0;
+    my $has_self = ( $this->is_method && !$this->package_static ) ? 1 : 0;
     my( @arg_list, @call_arg_list );
     foreach my $i ( 0 .. $#$args ) {
       my $arg = ${$args}[$i];
@@ -252,10 +252,11 @@ sub print {
 
   my $retstr = $ret_typemap ? $ret_typemap->cpp_type : 'void';
 
-  # special case: constructors with name different from 'new'
-  # need to be declared 'static' in XS
-  if( $this->isa( 'ExtUtils::XSpp::Node::Constructor' ) &&
-      $this->perl_name ne $this->cpp_name ) {
+  # special case: constructors with name different from 'new' and
+  # class_static methods need to be declared 'static' in XS
+  if( ( $this->isa( 'ExtUtils::XSpp::Node::Constructor' ) &&
+        $this->perl_name ne $this->cpp_name ) ||
+      $this->class_static ) {
     $retstr = "static $retstr";
   }
 
@@ -270,7 +271,11 @@ sub print {
     $ccode = 'delete THIS';
     $has_ret = 0;
   } elsif( $has_ret && defined $ret_typemap->call_function_code( '', '' ) ) {
-    $ccode = $ret_typemap->call_function_code( $ccode, 'RETVAL' );
+    if ($has_aliases) {
+      $ccode = $this->_generate_alias_conditionals($call_arg_list, 1, $ret_typemap);
+    } else {
+      $ccode = $ret_typemap->call_function_code( $ccode, 'RETVAL' );
+    }
   } elsif( $has_ret ) {
     if ($has_aliases) {
       $ccode = $this->_generate_alias_conditionals($call_arg_list, 1); # 1 == use RETVAL
@@ -330,6 +335,9 @@ sub print {
   if( !$this->is_method && $fname =~ /^(.*)::(\w+)$/ ) {
     my $pcname = $1;
     $fname = $2;
+    if( !defined $state->{current_module} ) {
+      die "No current module: remember to add a %module{} directive";
+    }
     my $cur_module = $state->{current_module}->to_string;
     $out .= <<EOT;
 $cur_module PACKAGE=$pcname
@@ -376,10 +384,12 @@ Returns a string with a C++ method declaration for the node.
 
 sub print_declaration {
     my( $this ) = @_;
+    my $ret = $this->ret_type;
 
-    return $this->ret_type->print . ' ' . $this->cpp_name . '( ' .
+    return ( defined $ret ? $ret->print . ' ' : '' ) .
+           $this->cpp_name . '( ' .
            join( ', ', map $_->print, @{$this->arguments} ) . ')' .
-           ( $this->const ? ' const' : '' );
+           ( $this->can('const') && $this->const ? ' const' : '' );
 }
 
 =head2 perl_function_name
@@ -454,21 +464,28 @@ Returns the generated code.
 
 =cut
 sub _generate_alias_conditionals {
-  my ($this, $call_arg_list, $use_retval) = @_;
+  my ($this, $call_arg_list, $use_retval, $ret_typemap) = @_;
   my $aliases = $this->{ALIAS};
 
+  my $use_cfc = $use_retval && $ret_typemap
+             && defined $ret_typemap->call_function_code('', '');
   my $retval_code = $use_retval ? "RETVAL = " : "";
-  my $buf = "if (ix == 0) {\n  $retval_code"
-            . $this->_call_code($call_arg_list)
-            . ";\n}\n";
+  my $primary_call = $this->_call_code($call_arg_list);
+  my $primary_stmt = $use_cfc
+    ? $ret_typemap->call_function_code($primary_call, 'RETVAL')
+    : $retval_code . $primary_call;
+
+  my $buf = "if (ix == 0) {\n  $primary_stmt;\n}\n";
   # order by ordinal for consistent hash-order-independent output
   foreach my $alias (sort {$aliases->{$a} <=> $aliases->{$b}} keys %$aliases)
   {
-    $buf .= "else if (ix == $aliases->{$alias}) {\n  "
-            . $retval_code . $this->_call_code_aliased($alias, $call_arg_list)
-            . ";\n}\n";
+    my $alias_call = $this->_call_code_aliased($alias, $call_arg_list);
+    my $alias_stmt = $use_cfc
+      ? $ret_typemap->call_function_code($alias_call, 'RETVAL')
+      : $retval_code . $alias_call;
+    $buf .= "else if (ix == $aliases->{$alias}) {\n  $alias_stmt;\n}\n";
   }
-  $buf .= "else\n  croak(\"Panic: Invalid invocation of function alias number %i!\", (int)ix))";
+  $buf .= "else\n  croak(\"Panic: Invalid invocation of function alias number %i!\", (int)ix)";
 
   # indent
   $buf =~ s/^/      /gm;
@@ -561,7 +578,8 @@ function can be invoked as:
 =head2 class_static
 
 Returns whether the function is class static. A class static function
-can be invoked as:
+is emitted as a C<static> XSUB calling C<Class::method(...)> and can
+be invoked as:
 
     My::Package->Function( ... );
 
@@ -605,7 +623,7 @@ sub set_ret_typemap {
 sub arg_typemap {
   my ($this, $index) = @_;
 
-  die "Invalid index" unless $index < @{$this->{ARGUMENTS}};
+  die "Invalid index" unless $index >= 0 && $index < @{$this->{ARGUMENTS}};
   die "Typemap not available yet" unless $this->{TYPEMAPS}{ARGUMENTS};
   return $this->{TYPEMAPS}{ARGUMENTS}[$index];
 }
@@ -613,7 +631,7 @@ sub arg_typemap {
 sub set_arg_typemap {
   my ($this, $index, $typemap) = @_;
 
-  die "Invalid index" unless $index < @{$this->{ARGUMENTS}};
+  die "Invalid index" unless $index >= 0 && $index < @{$this->{ARGUMENTS}};
   $this->{TYPEMAPS}{ARGUMENTS}[$index] = $typemap;
 }
 

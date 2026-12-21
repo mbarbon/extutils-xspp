@@ -3,7 +3,7 @@ use strict;
 use warnings;
 use base 'ExtUtils::XSpp::Exception';
 
-sub _dl { return defined( $_[0] ) && length( $_[0] ) ? $_[0] : undef }
+sub _dl { return defined( $_[0] ) && $_[0] =~ /\S/ ? $_[0] : undef }
 
 sub init {
   my $this = shift;
@@ -11,6 +11,10 @@ sub init {
   my %args = @_;
 
   $this->{HANDLER_CODE} = _dl( $args{handler_code} || $args{arg1} );
+  Carp::croak(
+    "Missing handler code for 'code' exception handler '"
+    . ($this->name || '') . "'"
+  ) unless defined $this->{HANDLER_CODE};
 }
 
 sub handler_code {
