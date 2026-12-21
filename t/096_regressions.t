@@ -70,11 +70,8 @@ class Derived : public Base1, public Base2 {
     void m();
 };
 XSP
-    TODO: {
-        local $TODO = 'Bug 3: multiple inheritance overwrites @ISA[0]';
-        like($out, qr/av_push\(\s*isa,\s*newSVpv\(\s*"Base1"/, 'Base1 pushed to @ISA');
-        like($out, qr/av_push\(\s*isa,\s*newSVpv\(\s*"Base2"/, 'Base2 pushed to @ISA');
-    }
+    like($out, qr/av_push\(\s*isa,\s*newSVpv\(\s*"Base1"/, 'Base1 pushed to @ISA');
+    like($out, qr/av_push\(\s*isa,\s*newSVpv\(\s*"Base2"/, 'Base2 pushed to @ISA');
 }
 
 # 4. Lexer handles special blocks and comments at EOF without trailing newline

@@ -141,7 +141,7 @@ EOT
       my $base = $b->perl_name;
 
       $out .= <<EOT;
-        av_store( isa, 0, newSVpv( "$base", 0 ) );
+        av_push( isa, newSVpv( "$base", 0 ) );
 EOT
     }
 

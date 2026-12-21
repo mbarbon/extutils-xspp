@@ -6,6 +6,7 @@ Revision history for Perl extension ExtUtils::XSpp.
         - Fix Exception::object undeclared variable, Exception::perlcode
           missing newlines, missing handler argument validation, and
           missing Carp import in Exception.pm.
+        - Fix multiple inheritance overwriting @ISA[0] instead of pushing.
 
 0.19  Thu Jul  2 21:47:07 CEST 2026
         - Tentative fix for ExtUtils::ParseXS in blead.

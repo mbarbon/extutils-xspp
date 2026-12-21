@@ -42,7 +42,7 @@ Foo::foo()
 BOOT:
     {
         AV* isa = get_av( "Foo::ISA", 1 );
-        av_store( isa, 0, newSVpv( "Moo", 0 ) );
+        av_push( isa, newSVpv( "Moo", 0 ) );
     } // blank line here is important
 
 === Classes with renamed base classes
@@ -78,6 +78,6 @@ Foo::foo()
 BOOT:
     {
         AV* isa = get_av( "Foo::ISA", 1 );
-        av_store( isa, 0, newSVpv( "PlMoo", 0 ) );
-        av_store( isa, 0, newSVpv( "Boo", 0 ) );
+        av_push( isa, newSVpv( "PlMoo", 0 ) );
+        av_push( isa, newSVpv( "Boo", 0 ) );
     } // blank line here is important
