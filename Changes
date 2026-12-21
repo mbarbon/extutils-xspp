@@ -16,6 +16,18 @@ Revision history for Perl extension ExtUtils::XSpp.
           pointer depth and pointer+reference in Node::Type.
         - Fix Typemap::reset_typemaps() clearing %TypemapsByName, import Carp
           in Typemap.pm, and delegate xs_*/name in Typemap::wrapper.
+        - Fix Driver typemap parse error handling, MODULE=-targeted TYPEMAP
+          placement, and xsubpp signal-exit detection.
+        - Validate CLI options and required filename in Cmd.pm.
+        - Check yapp exit status in inc/My/Build.pm.
+        - Dispatch parsed class-header %any tags to class tag plugins
+          (note: tags immediately before '{' remain limited by LALR(1)
+          grammar; class-body %Tag; remains preferred).
+        - Honor typemap call_function_code/call_parameter_code in Member
+          accessors and fix _setter error message.
+        - Add missing %module and negative index guards in Node::Function.
+        - Populate Parser::get_errors() from yyerror.
+        - Preserve plugin compile errors in Parser::load_plugin().
 
 0.19  Thu Jul  2 21:47:07 CEST 2026
         - Tentative fix for ExtUtils::ParseXS in blead.

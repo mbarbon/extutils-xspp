@@ -5,7 +5,7 @@ use warnings;
 use lib '.', 't/lib';
 use if -d 'blib' => 'blib';
 
-use Test::More tests => 39;
+use Test::More tests => 41;
 use File::Temp ();
 use File::Spec ();
 use File::Path ();
@@ -169,22 +169,27 @@ XSP
     like($out, qr/else if\s*\(ix == 1\)/, '%alias with reference return dispatches ix == 1');
 }
 
-# 11. Driver::generate prepends TYPEMAP to redirected file when '-' only has preamble
+# 11. Driver::generate prepends TYPEMAP to first XS file with MODULE=, not .h
 {
     my $out = gen(<<'XSP');
-%module{Foo};
 %loadplugin{feature::default_xs_typemap};
+%file{foo.h};
+%{
+/* C header */
+%}
 %file{out.xs};
+%module{Foo};
 class Foo {
     void m();
 };
 %file{-};
 XSP
-    TODO: {
-        local $TODO = 'Bug 11: TYPEMAP always prepended to stdout even when redirected';
-        unlike($out->{'-'}, qr/^TYPEMAP:/m, 'stdout does not get TYPEMAP when only preamble');
-        like($out->{'out.xs'}, qr/^TYPEMAP:/m, 'redirected file gets TYPEMAP');
-    }
+    unlike($out->{'-'}, qr/^TYPEMAP:/m,
+        'stdout does not get TYPEMAP when no MODULE= there');
+    unlike($out->{'foo.h'}, qr/^TYPEMAP:/m,
+        'C header file does not get TYPEMAP');
+    like($out->{'out.xs'}, qr/^TYPEMAP:/m,
+        'redirected XS file with MODULE= gets TYPEMAP');
 }
 
 # 12. Driver::generate fails when a --typemap file has a syntax error
@@ -205,10 +210,7 @@ XSP
         open local *STDERR, '>', \my $err;
         $res = $d->generate;
     }
-    TODO: {
-        local $TODO = 'Bug 12: Driver::generate ignores typemap parse failure';
-        ok(!$res, 'Driver::generate returns failure on invalid typemap file');
-    }
+    ok(!$res, 'Driver::generate returns failure on invalid typemap file');
 }
 
 # 13. Typemap::wrapper delegates xs_type, xs_input_code, xs_output_code, name
@@ -248,16 +250,13 @@ XSP
         gen(<<'XSP');
 %module{Foo};
 %loadplugin{TestNewNodesPlugin};
-class Foo %MyComment {
+class Foo %MyComment %catch{nothing} {
     void m();
 };
 XSP
     };
     my $out = ($res || {})->{'-'} || '';
-    TODO: {
-        local $TODO = 'Bug 15: class-header %any tags are silently ignored';
-        like($out, qr{// class Foo}, 'class-header %MyComment invokes class tag plugin');
-    }
+    like($out, qr{// class Foo}, 'class-header %MyComment invokes class tag plugin');
 }
 
 # 16. Member %get/%set uses call_function_code / call_parameter_code
@@ -269,11 +268,8 @@ class Foo {
     Bar& member %get %set;
 };
 XSP
-    TODO: {
-        local $TODO = 'Bug 16: Member %get/%set bypasses call_function_code/call_parameter_code';
-        like($out, qr/RETVAL = new Bar\(\s*THIS->member\s*\)/, 'reference member getter uses call_function_code');
-        like($out, qr/THIS->member = \*\(\s*value\s*\)/, 'reference member setter uses call_parameter_code');
-    }
+    like($out, qr/RETVAL = new Bar\(\s*THIS->member\s*\)/, 'reference member getter uses call_function_code');
+    like($out, qr/THIS->member = \*\(\s*value\s*\)/, 'reference member setter uses call_parameter_code');
 }
 
 # 17. Node::Function::print with :: in %name and no %module dies cleanly
@@ -286,10 +282,7 @@ XSP
     $f->resolve_typemaps;
     $f->resolve_exceptions;
     eval { $f->print({ current_module => undef }) };
-    TODO: {
-        local $TODO = 'Bug 17: Function::print crashes calling to_string on undef';
-        like($@, qr/No current module/, 'dies with clear missing %module message');
-    }
+    like($@, qr/No current module/, 'dies with clear missing %module message');
 }
 
 # 18. get_lex_mode returns top of stack [-1]
@@ -308,11 +301,8 @@ XSP
         $p->parse;
     }
     my @errors = eval { $p->get_errors };
-    TODO: {
-        local $TODO = 'Bug 19: Parser::get_errors always returns empty or dies';
-        is($@, '', 'get_errors does not die');
-        ok(scalar(@errors) > 0, 'get_errors returns recorded parse errors');
-    }
+    is($@, '', 'get_errors does not die');
+    ok(scalar(@errors) > 0, 'get_errors returns recorded parse errors');
 }
 
 # 20. Parser::load_plugin preserves compilation error in ExtUtils::XSpp::Plugin::$pkg
@@ -328,10 +318,7 @@ XSP
     local @INC = ($dir, @INC);
     my $p = ExtUtils::XSpp::Parser->new(string => '');
     eval { $p->load_plugin('BrokenCompileTest') };
-    TODO: {
-        local $TODO = 'Bug 20: load_plugin masks compilation error with second require';
-        like($@, qr/BOOM_COMPILE_ERROR/, 'preserves compilation error from Plugin namespace');
-    }
+    like($@, qr/BOOM_COMPILE_ERROR/, 'preserves compilation error from Plugin namespace');
 }
 
 # 21. long double parses as a valid type
@@ -363,18 +350,14 @@ XSP
     );
     $f->resolve_typemaps;
     eval { $f->arg_typemap(-1) };
-    TODO: {
-        local $TODO = 'Bug 22: arg_typemap(-1) does not check $index >= 0';
-        like($@, qr/Invalid index/, 'arg_typemap(-1) dies with Invalid index');
-    }
+    like($@, qr/Invalid index/, 'arg_typemap(-1) dies with Invalid index');
 
     my $m = ExtUtils::XSpp::Node::Member->new(
         cpp_name => 'x',
         type     => ExtUtils::XSpp::Node::Type->new(base => 'int'),
     );
+    eval { $m->_getter };
+    like($@, qr/getter/, 'Member::_getter error mentions getter');
     eval { $m->_setter };
-    TODO: {
-        local $TODO = 'Bug 22: Member::_setter error says getter instead of setter';
-        like($@, qr/setter/, 'Member::_setter error mentions setter');
-    }
+    like($@, qr/setter/, 'Member::_setter error mentions setter');
 }
