@@ -36,6 +36,7 @@ sub new {
   $this->{STRING} = $args{string};
   $this->{PARSER} = ExtUtils::XSpp::Grammar->new;
   $this->{PLUGINS} = {};
+  $this->{ERRORS} = [];
 
   return $this;
 }
@@ -58,6 +59,7 @@ sub parse {
   }
   my $buf = '';
 
+  $this->{ERRORS} = [];
   my $parser = $this->{PARSER};
   $parser->YYData->{LEX}{FH} = $fh;
   $parser->YYData->{LEX}{BUFFER} = \$buf;
@@ -131,9 +133,16 @@ sub load_plugin {
   if (eval "require ExtUtils::XSpp::Plugin::$package;") {
     $package = "ExtUtils::XSpp::Plugin::$package";
   }
-  elsif (!eval "require $package;") {
-    die "Could not load XS++ plugin '$package' (neither via the namespace "
-       ."'ExtUtils::XSpp::Plugin::$package' nor via '$package'). Reason: $@";
+  else {
+    my $plugin_err = $@;
+    (my $rel_path = "ExtUtils/XSpp/Plugin/$package.pm") =~ s{::}{/}g;
+    if ($plugin_err !~ /^Can't locate \Q$rel_path\E in \@INC/) {
+      die "Could not load XS++ plugin 'ExtUtils::XSpp::Plugin::$package'. Reason: $plugin_err";
+    }
+    if (!eval "require $package;") {
+      die "Could not load XS++ plugin '$package' (neither via the namespace "
+         ."'ExtUtils::XSpp::Plugin::$package' nor via '$package'). Reason: $@";
+    }
   }
 
   # only call register_plugin once

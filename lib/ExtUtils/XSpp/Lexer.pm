@@ -241,12 +241,16 @@ sub yyerror {
   my $buf = $data->{BUFFER};
   my $fh = $data->{FH};
 
-  print STDERR "Error: line " . $fh->input_line_number . " (Current token type: '",
-    $_[0]->YYCurtok, "') (Current value: '",
-    $_[0]->YYCurval, '\') Buffer: "', ( $buf ? $$buf : '--empty buffer--' ),
-      q{"} . "\n";
-  print STDERR "Expecting: (", ( join ", ", map { "'$_'" } $_[0]->YYExpect ),
-        ")\n";
+  my $msg = "Error: line " . $fh->input_line_number . " (Current token type: '"
+    . ( defined $_[0]->YYCurtok ? $_[0]->YYCurtok : '' ) . "') (Current value: '"
+    . ( defined $_[0]->YYCurval ? $_[0]->YYCurval : '' ) . '\') Buffer: "'
+    . ( $buf ? $$buf : '--empty buffer--' ) . qq{"\n}
+    . "Expecting: (" . join( ", ", map { "'$_'" } $_[0]->YYExpect ) . ")\n";
+
+  if( $_[0]->YYData->{PARSER} ) {
+    push @{$_[0]->YYData->{PARSER}{ERRORS}}, $msg;
+  }
+  print STDERR $msg;
 }
 
 sub make_const { $_[0]->{CONST} = 1; $_[0] }
@@ -312,6 +316,7 @@ sub create_class {
   my( $parser, $name, $bases, $metadata, $methods, $condition ) = @_;
   my %args = @$metadata;
   _merge_keys( 'catch', \%args, $metadata );
+  _merge_keys( 'tag', \%args, $metadata );
 
   my $class = ExtUtils::XSpp::Node::Class->new( %args, # <-- catch only for now
                                                 cpp_name     => $name,
@@ -363,6 +368,18 @@ sub create_class {
         positional               => $any->{POSITIONAL_ARGUMENTS},
         any_named_arguments      => $any->{NAMED_ARGUMENTS},
         any_positional_arguments => $any->{POSITIONAL_ARGUMENTS},
+        );
+
+    $class->add_methods( @$nodes );
+  }
+
+  foreach my $tag ( @{$args{tag} || []} ) {
+    my $nodes = $parser->YYData->{PARSER}->handle_class_tag_plugins
+      ( $class, $tag->{any},
+        named                    => $tag->{named},
+        positional               => $tag->{positional},
+        any_named_arguments      => $tag->{named},
+        any_positional_arguments => $tag->{positional},
         );
 
     $class->add_methods( @$nodes );
