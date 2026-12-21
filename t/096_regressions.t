@@ -40,10 +40,11 @@ sub gen {
 %package{Foo};
 int foo(int a) %alias{bar = 1};
 XSP
-    unlike($out, qr/\(int\)ix\)\)/, '%alias croak() has no extra closing paren');
+    unlike($out, qr/\(int\)ix\)\)/,
+        '%alias croak() has no extra closing paren');
 }
 
-# 2. Exception::object emits objsv, not exception_object; missing arg croaks cleanly
+# 2. Exception::object emits objsv, not exception_object; missing arg croaks
 {
     my $out = gen(<<'XSP')->{'-'};
 %module{Foo};
@@ -52,13 +53,15 @@ XSP
 int foo() %catch{myObj};
 XSP
     like($out, qr/sv_setsv\(errsv,\s*objsv\)/, 'Exception::object uses objsv');
-    unlike($out, qr/exception_object/, 'Exception::object does not reference exception_object');
+    unlike($out, qr/exception_object/,
+        'Exception::object does not reference exception_object');
 
     my $exc_t = ExtUtils::XSpp::Node::Type->new(base => 'SomeExc');
     for my $sub (qw(object code perlcode)) {
         my $pkg = "ExtUtils::XSpp::Exception::$sub";
         eval { $pkg->new(name => "empty_$sub", type => $exc_t) };
-        like($@, qr/\S/, "Exception::$sub croaks at init() when arg is missing");
+        like($@, qr/\S/,
+            "Exception::$sub croaks at init() when arg is missing");
     }
 }
 
@@ -70,8 +73,10 @@ class Derived : public Base1, public Base2 {
     void m();
 };
 XSP
-    like($out, qr/av_push\(\s*isa,\s*newSVpv\(\s*"Base1"/, 'Base1 pushed to @ISA');
-    like($out, qr/av_push\(\s*isa,\s*newSVpv\(\s*"Base2"/, 'Base2 pushed to @ISA');
+    like($out, qr/av_push\(\s*isa,\s*newSVpv\(\s*"Base1"/,
+        'Base1 pushed to @ISA');
+    like($out, qr/av_push\(\s*isa,\s*newSVpv\(\s*"Base2"/,
+        'Base2 pushed to @ISA');
 }
 
 # 4. Lexer handles special blocks and comments at EOF without trailing newline
@@ -85,13 +90,15 @@ XSP
     };
     alarm 0;
     is($@, '', 'special block at EOF without trailing newline does not hang');
-    like(($out || {})->{'-'} || '', qr/int x = 1;/, 'special block content emitted');
+    like(($out || {})->{'-'} || '', qr/int x = 1;/,
+        'special block content emitted');
 
     my $eof_comment = eval {
         open local *STDERR, '>', \my $err;
         gen("%module{Foo};\n// trailing comment");
     };
-    ok(!$@ && defined $eof_comment, '// comment at EOF without newline parses cleanly');
+    ok(!$@ && defined $eof_comment,
+        '// comment at EOF without newline parses cleanly');
 }
 
 # 5. value_list in XSP.yp uses $_[3] not $_[2]
@@ -102,7 +109,8 @@ XSP
 %typemap{Bar}{simple};
 void foo(Bar b = Bar(1, 2));
 XSP
-    like($out, qr/Bar\(1,\s*2\)/, 'multi-arg default value Bar(1, 2) preserved');
+    like($out, qr/Bar\(1,\s*2\)/,
+        'multi-arg default value Bar(1, 2) preserved');
 }
 
 # 6. class_static codegen & package_static ST() index
@@ -117,9 +125,11 @@ class Foo {
     package_static int ps(int a);
 };
 XSP
-    like($out, qr/static int\s+Foo::cs/, 'class_static emits static return type');
+    like($out, qr/static int\s+Foo::cs/,
+        'class_static emits static return type');
     like($out, qr/RETVAL = Foo::cs\(\s*a\s*\)/, 'class_static calls Foo::cs');
-    like($out, qr/check_int\(ST\(0\),\s*a\)/, 'package_static arg 0 uses ST(0)');
+    like($out, qr/check_int\(ST\(0\),\s*a\)/,
+        'package_static arg 0 uses ST(0)');
 }
 
 # 7. Exception::perlcode joins lines with \n
@@ -131,7 +141,8 @@ XSP
 die $x;%};
 int foo() %catch{myPerl};
 XSP
-    like($out, qr/"my \$x = 1;\\n"\n\s*"die \$x;"/, 'perlcode preserves newlines between C strings');
+    like($out, qr/"my \$x = 1;\\n"\n\s*"die \$x;"/,
+        'perlcode preserves newlines between C strings');
 }
 
 # 8. Node::Argument::print preserves default value 0
@@ -165,8 +176,10 @@ class Foo {
     Foo& get_self() %alias{get_me = 1};
 };
 XSP
-    like($out, qr/if\s*\(ix == 0\)/, '%alias with reference return dispatches ix == 0');
-    like($out, qr/else if\s*\(ix == 1\)/, '%alias with reference return dispatches ix == 1');
+    like($out, qr/if\s*\(ix == 0\)/,
+        '%alias with reference return dispatches ix == 0');
+    like($out, qr/else if\s*\(ix == 1\)/,
+        '%alias with reference return dispatches ix == 1');
 }
 
 # 11. Driver::generate prepends TYPEMAP to first XS file with MODULE=, not .h
@@ -234,13 +247,17 @@ XSP
 {
     ExtUtils::XSpp::Typemap::reset_typemaps();
     my $t = ExtUtils::XSpp::Node::Type->new(base => 'CustomNamed');
-    my $tm = ExtUtils::XSpp::Typemap::simple->new(type => $t, name => 'custom_named_tm');
+    my $tm = ExtUtils::XSpp::Typemap::simple->new(
+        type => $t,
+        name => 'custom_named_tm',
+    );
     ExtUtils::XSpp::Typemap::add_typemap_for_type($t, $tm);
     ExtUtils::XSpp::Typemap::reset_typemaps();
 
     my $t2 = ExtUtils::XSpp::Node::Type->new(base => 'Other');
     eval { ExtUtils::XSpp::Typemap::create('custom_named_tm', type => $t2) };
-    like($@, qr/\S/, 'create() cannot instantiate named typemap after reset_typemaps()');
+    like($@, qr/\S/,
+        'create() cannot instantiate named typemap after reset_typemaps()');
 }
 
 # 15. Class-header %any tag invokes class tag plugins
@@ -256,7 +273,8 @@ class Foo %MyComment %catch{nothing} {
 XSP
     };
     my $out = ($res || {})->{'-'} || '';
-    like($out, qr{// class Foo}, 'class-header %MyComment invokes class tag plugin');
+    like($out, qr{// class Foo},
+        'class-header %MyComment invokes class tag plugin');
 }
 
 # 16. Member %get/%set uses call_function_code / call_parameter_code
@@ -268,8 +286,10 @@ class Foo {
     Bar& member %get %set;
 };
 XSP
-    like($out, qr/RETVAL = new Bar\(\s*THIS->member\s*\)/, 'reference member getter uses call_function_code');
-    like($out, qr/THIS->member = \*\(\s*value\s*\)/, 'reference member setter uses call_parameter_code');
+    like($out, qr/RETVAL = new Bar\(\s*THIS->member\s*\)/,
+        'reference member getter uses call_function_code');
+    like($out, qr/THIS->member = \*\(\s*value\s*\)/,
+        'reference member setter uses call_parameter_code');
 }
 
 # 17. Node::Function::print with :: in %name and no %module dies cleanly
@@ -290,7 +310,8 @@ XSP
     my $p = ExtUtils::XSpp::Grammar->new;
     ExtUtils::XSpp::Grammar::push_lex_mode($p, 'outer');
     ExtUtils::XSpp::Grammar::push_lex_mode($p, 'inner');
-    is(ExtUtils::XSpp::Grammar::get_lex_mode($p), 'inner', 'get_lex_mode returns top of stack');
+    is(ExtUtils::XSpp::Grammar::get_lex_mode($p), 'inner',
+        'get_lex_mode returns top of stack');
 }
 
 # 19. Parser::get_errors returns error list after parse error
@@ -305,20 +326,22 @@ XSP
     ok(scalar(@errors) > 0, 'get_errors returns recorded parse errors');
 }
 
-# 20. Parser::load_plugin preserves compilation error in ExtUtils::XSpp::Plugin::$pkg
+# 20. Parser::load_plugin preserves compile error in Plugin namespace
 {
     my $dir = File::Temp::tempdir(CLEANUP => 1);
     my $pdir = File::Spec->catdir($dir, 'ExtUtils', 'XSpp', 'Plugin');
     File::Path::mkpath($pdir);
     my $pfile = File::Spec->catfile($pdir, 'BrokenCompileTest.pm');
     open my $fh, '>', $pfile or die $!;
-    print $fh "package ExtUtils::XSpp::Plugin::BrokenCompileTest;\nBEGIN { die 'BOOM_COMPILE_ERROR'; }\n1;\n";
+    print $fh "package ExtUtils::XSpp::Plugin::BrokenCompileTest;\n"
+            . "BEGIN { die 'BOOM_COMPILE_ERROR'; }\n1;\n";
     close $fh;
 
     local @INC = ($dir, @INC);
     my $p = ExtUtils::XSpp::Parser->new(string => '');
     eval { $p->load_plugin('BrokenCompileTest') };
-    like($@, qr/BOOM_COMPILE_ERROR/, 'preserves compilation error from Plugin namespace');
+    like($@, qr/BOOM_COMPILE_ERROR/,
+        'preserves compilation error from Plugin namespace');
 }
 
 # 21. long double parses as a valid type

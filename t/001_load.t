@@ -55,17 +55,18 @@ foreach my $mod (@modules) {
 # Check for load-time warnings (e.g. duplicate sub redefinitions) under perl -w
 {
     require IPC::Open3;
-    require Symbol;
+    require File::Temp;
     my $lib_dir = -d 'blib' ? 'blib/lib' : 'lib';
     my $code = join '; ', map { "require $_" } @modules;
-    my $err = Symbol::gensym();
+    my $err_tmp = File::Temp->new();
     my $pid = IPC::Open3::open3(
-        undef, my $out_fh, $err,
+        undef, my $out_fh, '>&' . fileno($err_tmp),
         $^X, '-w', "-I$lib_dir", '-e', "$code; print 'LOAD_OK'"
     );
     my $out = do { local $/; <$out_fh> };
-    my $stderr = do { local $/; <$err> };
     waitpid($pid, 0);
+    seek $err_tmp, 0, 0;
+    my $stderr = do { local $/; <$err_tmp> };
     is($out, 'LOAD_OK', 'All modules load under perl -w');
     is($stderr, '', 'All modules load under perl -w without warnings');
 }
