@@ -40,7 +40,7 @@ jobs:
     runs-on: ${{ matrix.os }}
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Set up Perl
         uses: shogo82148/actions-setup-perl@v1
@@ -86,21 +86,76 @@ jobs:
   test-32bit:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+
+      - name: Set up Perl on host
+        uses: shogo82148/actions-setup-perl@v1
+        with:
+          perl-version: '5.38'
+          multi-thread: false
+
+      - name: Fetch CPAN dependency tarballs on host
+        run: |
+          DISTS="${{ runner.temp }}/ci-dists"
+          HOST_LL="${{ runner.temp }}/host-ll"
+          mkdir -p "$DISTS" "$HOST_LL"
+          cpanm --notest --save-dists "$DISTS" -L "$HOST_LL" \
+            Module::Build \
+            Parse::Yapp \
+            Test::Base \
+            Test::Differences \
+            ExtUtils::ParseXS \
+            ExtUtils::Typemaps
+          perl -e '
+            use File::Find;
+            my $dists = shift @ARGV;
+            my $log = "$ENV{HOME}/.cpanm/build.log";
+            my @files;
+            find(sub {
+              return unless -f $_ && /\.(?:tar\.gz|tgz|tar\.bz2|zip)$/i;
+              my $p = $File::Find::name;
+              $p =~ s{^\Q$dists\E/}{};
+              push @files, $p;
+            }, $dists);
+            my (@order, %seen);
+            if (open my $fh, "<", $log) {
+              while (<$fh>) {
+                if (/Successfully installed (\S+)/) {
+                  my $dist = $1;
+                  for my $f (@files) {
+                    next if $seen{$f};
+                    if ($f =~ m{(?:^|/)\Q$dist\E\.(?:tar\.gz|tgz|tar\.bz2|zip)$}i) {
+                      push @order, "/dists/$f";
+                      $seen{$f} = 1;
+                      last;
+                    }
+                  }
+                }
+              }
+              close $fh;
+            }
+            for my $f (sort @files) {
+              push @order, "/dists/$f" unless $seen{$f};
+            }
+            open my $out, ">", "$dists/order.txt" or die "write order.txt: $!";
+            print {$out} "$_\n" for @order;
+            close $out;
+            print "Saved " . scalar(@order) . " dist archives\n";
+          ' "$DISTS"
 
       - name: Build and test (32-bit i386)
         run: |
-          docker run --rm -v "${{ github.workspace }}:/src:ro" i386/perl:5.38 \
+          docker run --rm --network=none \
+            -v "${{ github.workspace }}:/src:ro" \
+            -v "${{ runner.temp }}/ci-dists:/dists:ro" \
+            i386/perl:5.38 \
             sh -ec '
               cp -a /src /tmp/work
               cd /tmp/work
-              cpanm --notest \
-                Module::Build \
-                Parse::Yapp \
-                Test::Base \
-                Test::Differences \
-                ExtUtils::ParseXS \
-                ExtUtils::Typemaps
+              while IFS= read -r tb; do
+                [ -n "$tb" ] || continue
+                cpanm --notest "$tb"
+              done < /dists/order.txt
               perl Build.PL
               perl Build
               prove -b -v t/
