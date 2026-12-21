@@ -5,7 +5,7 @@ use warnings;
 use lib '.', 't/lib';
 use if -d 'blib' => 'blib';
 
-use Test::More tests => 41;
+use Test::More tests => 42;
 use File::Temp ();
 use File::Spec ();
 use File::Path ();
@@ -333,7 +333,14 @@ XSP
     };
     my $out = $res ? $res->{'-'} : undef;
     ok(!$@ && defined $out, 'long double parses cleanly');
-    like($out || '', qr/long double\s+ld_id\(\s*long double x\s*\)/, 'long double emitted');
+    like($out || '', qr/long double\s+ld_id\(\s*long double x\s*\)/,
+        'long double emitted');
+
+    my $bad = eval {
+        open local *STDERR, '>', \my $err;
+        gen("%module{Foo};\n%package{Foo};\nunsigned double bad(int x);\n");
+    };
+    ok(!$bad, 'unsigned double is rejected by grammar');
 }
 
 # 22. Node::Function arg_typemap(-1) and Node::Member::_setter error message
