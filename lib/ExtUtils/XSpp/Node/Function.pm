@@ -384,10 +384,12 @@ Returns a string with a C++ method declaration for the node.
 
 sub print_declaration {
     my( $this ) = @_;
+    my $ret = $this->ret_type;
 
-    return $this->ret_type->print . ' ' . $this->cpp_name . '( ' .
+    return ( defined $ret ? $ret->print . ' ' : '' ) .
+           $this->cpp_name . '( ' .
            join( ', ', map $_->print, @{$this->arguments} ) . ')' .
-           ( $this->const ? ' const' : '' );
+           ( $this->can('const') && $this->const ? ' const' : '' );
 }
 
 =head2 perl_function_name

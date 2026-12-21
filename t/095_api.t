@@ -3,7 +3,7 @@
 use strict;
 use warnings;
 use if -d 'blib' => 'blib';
-use Test::More tests => 30;
+use Test::More tests => 35;
 use File::Spec ();
 use File::Temp ();
 
@@ -11,6 +11,9 @@ use ExtUtils::XSpp::Cmd;
 use ExtUtils::XSpp::Parser;
 use ExtUtils::XSpp::Exception;
 use ExtUtils::XSpp::Node::Class;
+use ExtUtils::XSpp::Node::Constructor;
+use ExtUtils::XSpp::Node::Destructor;
+use ExtUtils::XSpp::Node::Function;
 use ExtUtils::XSpp::Node::Method;
 use ExtUtils::XSpp::Node::Type;
 use ExtUtils::XSpp::Node::Argument;
@@ -173,4 +176,52 @@ use ExtUtils::XSpp::Typemap::wrapper;
         like($out, qr/MODULE=CmdTest PACKAGE=CmdTest/,
             'Cmd::xspp writes generated XS to STDOUT');
     }
+}
+
+# print_declaration on Function, Method, Constructor, Destructor
+{
+    my $int_t = ExtUtils::XSpp::Node::Type->new(base => 'int');
+    my $arg = ExtUtils::XSpp::Node::Argument->new(
+        type    => $int_t,
+        name    => 'x',
+        default => 0,
+    );
+
+    my $fn = ExtUtils::XSpp::Node::Function->new(
+        cpp_name  => 'free_fn',
+        ret_type  => $int_t,
+        arguments => [$arg],
+    );
+    is($fn->print_declaration, 'int free_fn( int x = 0)',
+        'Function::print_declaration works without const method');
+
+    my $m = ExtUtils::XSpp::Node::Method->new(
+        cpp_name  => 'meth',
+        ret_type  => $int_t,
+        arguments => [$arg],
+    );
+    is($m->print_declaration, 'int meth( int x = 0)',
+        'Method::print_declaration (non-const)');
+
+    my $cm = ExtUtils::XSpp::Node::Method->new(
+        cpp_name  => 'cmeth',
+        ret_type  => $int_t,
+        arguments => [$arg],
+        const     => 1,
+    );
+    is($cm->print_declaration, 'int cmeth( int x = 0) const',
+        'Method::print_declaration (const)');
+
+    my $ctor = ExtUtils::XSpp::Node::Constructor->new(
+        cpp_name  => 'MyClass',
+        arguments => [$arg],
+    );
+    is($ctor->print_declaration, 'MyClass( int x = 0)',
+        'Constructor::print_declaration omits return type');
+
+    my $dtor = ExtUtils::XSpp::Node::Destructor->new(
+        cpp_name => 'MyClass',
+    );
+    is($dtor->print_declaration, '~MyClass( )',
+        'Destructor::print_declaration emits ~Class( )');
 }
