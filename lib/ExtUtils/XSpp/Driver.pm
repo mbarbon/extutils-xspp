@@ -19,7 +19,7 @@ sub generate {
     my( $self ) = @_;
 
     foreach my $typemap ( $self->typemaps ) {
-        ExtUtils::XSpp::Parser->new( file => $typemap )->parse;
+        return() unless ExtUtils::XSpp::Parser->new( file => $typemap )->parse;
     }
 
     my $parser = ExtUtils::XSpp::Parser->new( file   => $self->file,
@@ -31,11 +31,11 @@ sub generate {
 
     my $typemap_code = ExtUtils::XSpp::Typemap::get_xs_typemap_code_for_all_typemaps();
     if (defined $typemap_code && $typemap_code =~ /\S/) {
-        if (exists $generated->{'-'} and $generated->{'-'} ne '') {
+        if (exists $generated->{'-'} and $generated->{'-'} =~ /^MODULE=/m) {
             $generated->{'-'} = $typemap_code . $generated->{'-'};
         }
-        elsif (my @files = grep !/^-$/, keys %$generated) {
-            $generated->{$files[0]} = $typemap_code . ($generated->{$files[0]}||'');
+        elsif (my @files = sort grep { $_ ne '-' && ($generated->{$_} || '') =~ /^MODULE=/m } keys %$generated) {
+            $generated->{$files[0]} = $typemap_code . $generated->{$files[0]};
         }
         else {
             $generated->{'-'} = $typemap_code . ($generated->{'-'}||'');
@@ -68,9 +68,8 @@ sub _write {
                 print $fh $$out{$f} or die "Error writing to xsubpp: $!";
                 close $fh or die "Error writing to xsubpp: $!";
                 waitpid( $pid, 0 );
-                my $exit_code = $? >> 8;
 
-                return 0 if $exit_code;
+                return 0 if $?;
             } else {
                 print $$out{$f} or die "Error writing output";
             }
