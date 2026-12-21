@@ -5,7 +5,7 @@ use warnings;
 use lib '.', 't/lib';
 use if -d 'blib' => 'blib';
 
-use Test::More tests => 42;
+use Test::More tests => 44;
 use File::Temp ();
 use File::Spec ();
 use File::Path ();
@@ -54,12 +54,12 @@ XSP
     like($out, qr/sv_setsv\(errsv,\s*objsv\)/, 'Exception::object uses objsv');
     unlike($out, qr/exception_object/, 'Exception::object does not reference exception_object');
 
-    my $empty_obj = ExtUtils::XSpp::Exception::object->new(
-        name => 'emptyObj',
-        type => ExtUtils::XSpp::Node::Type->new(base => 'SomeExc'),
-    );
-    eval { $empty_obj->handler_code };
-    like($@, qr/\S/, 'Exception::object croaks when Perl class is missing');
+    my $exc_t = ExtUtils::XSpp::Node::Type->new(base => 'SomeExc');
+    for my $sub (qw(object code perlcode)) {
+        my $pkg = "ExtUtils::XSpp::Exception::$sub";
+        eval { $pkg->new(name => "empty_$sub", type => $exc_t) };
+        like($@, qr/\S/, "Exception::$sub croaks at init() when arg is missing");
+    }
 }
 
 # 3. Multiple inheritance uses av_push, not av_store(isa, 0, ...)

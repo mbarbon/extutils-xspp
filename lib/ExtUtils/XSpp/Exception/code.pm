@@ -11,6 +11,10 @@ sub init {
   my %args = @_;
 
   $this->{HANDLER_CODE} = _dl( $args{handler_code} || $args{arg1} );
+  Carp::croak(
+    "Missing handler code for 'code' exception handler '"
+    . ($this->name || '') . "'"
+  ) unless defined $this->{HANDLER_CODE};
 }
 
 sub handler_code {
@@ -20,8 +24,6 @@ sub handler_code {
 
   my $ctype = $this->cpp_type;
   my $user_code = $this->{HANDLER_CODE};
-  Carp::croak("Missing handler code for 'code' exception handler '" . ($this->name || '') . "'")
-    unless defined $user_code;
   $user_code =~ s/^\s+//;
   $user_code =~ s/\s+$//;
   $user_code = $this->indent_code($user_code, 2);

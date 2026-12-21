@@ -11,6 +11,10 @@ sub init {
   my %args = @_;
 
   $this->{PERL_EXCEPTION_CLASS} = _dl( $args{perl_class} || $args{arg1} );
+  Carp::croak(
+    "Missing Perl exception class for 'object' exception handler '"
+    . ($this->name || '') . "'"
+  ) unless defined $this->{PERL_EXCEPTION_CLASS};
 }
 
 sub handler_code {
@@ -20,8 +24,6 @@ sub handler_code {
 
   my $ctype = $this->cpp_type;
   my $pclass = $this->{PERL_EXCEPTION_CLASS};
-  Carp::croak("Missing Perl exception class for 'object' exception handler '" . ($this->name || '') . "'")
-    unless defined $pclass;
   $pclass =~ s/^\s+//;
   $pclass =~ s/\s+$//;
   my $code = <<HERE;

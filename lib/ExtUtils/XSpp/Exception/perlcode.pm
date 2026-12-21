@@ -11,6 +11,10 @@ sub init {
   my %args = @_;
 
   $this->{PERL_CODE} = _dl( $args{perl_code} || $args{arg1} );
+  Carp::croak(
+    "Missing Perl code for 'perlcode' exception handler '"
+    . ($this->name || '') . "'"
+  ) unless defined $this->{PERL_CODE};
 }
 
 sub handler_code {
@@ -20,8 +24,6 @@ sub handler_code {
 
   my $ctype = $this->cpp_type;
   my $pcode = $this->{PERL_CODE};
-  Carp::croak("Missing Perl code for 'perlcode' exception handler '" . ($this->name || '') . "'")
-    unless defined $pcode;
   $pcode =~ s/\r\n?/\n/g;
   $pcode =~ s/^\s+//;
   $pcode =~ s/\s+$//;
