@@ -222,13 +222,10 @@ XSP
         xs_output_code => 'OUT',
     );
     my $w = ExtUtils::XSpp::Typemap::wrapper->new(typemap => $tm);
-    TODO: {
-        local $TODO = 'Bug 13: Typemap::wrapper missing xs_type/xs_input_code/xs_output_code/name delegation';
-        is($w->name, 'wrapped_int', 'wrapper->name');
-        is($w->xs_type, 'T_IV', 'wrapper->xs_type');
-        is($w->xs_input_code, 'IN', 'wrapper->xs_input_code');
-        is($w->xs_output_code, 'OUT', 'wrapper->xs_output_code');
-    }
+    is($w->name, 'wrapped_int', 'wrapper->name');
+    is($w->xs_type, 'T_IV', 'wrapper->xs_type');
+    is($w->xs_input_code, 'IN', 'wrapper->xs_input_code');
+    is($w->xs_output_code, 'OUT', 'wrapper->xs_output_code');
 }
 
 # 14. Typemap::reset_typemaps clears %TypemapsByName
@@ -241,10 +238,7 @@ XSP
 
     my $t2 = ExtUtils::XSpp::Node::Type->new(base => 'Other');
     eval { ExtUtils::XSpp::Typemap::create('custom_named_tm', type => $t2) };
-    TODO: {
-        local $TODO = 'Bug 14: reset_typemaps does not clear %TypemapsByName';
-        like($@, qr/\S/, 'create() cannot instantiate named typemap after reset_typemaps()');
-    }
+    like($@, qr/\S/, 'create() cannot instantiate named typemap after reset_typemaps()');
 }
 
 # 15. Class-header %any tag invokes class tag plugins

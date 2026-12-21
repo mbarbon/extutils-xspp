@@ -14,6 +14,8 @@ Revision history for Perl extension ExtUtils::XSpp.
         - Fix class_static method codegen and package_static ST() indexing.
         - Fix Node::Argument::print dropping default 0, and preserve
           pointer depth and pointer+reference in Node::Type.
+        - Fix Typemap::reset_typemaps() clearing %TypemapsByName, import Carp
+          in Typemap.pm, and delegate xs_*/name in Typemap::wrapper.
 
 0.19  Thu Jul  2 21:47:07 CEST 2026
         - Tentative fix for ExtUtils::ParseXS in blead.

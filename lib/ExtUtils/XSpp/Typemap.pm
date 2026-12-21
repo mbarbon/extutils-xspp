@@ -2,6 +2,7 @@ package ExtUtils::XSpp::Typemap;
 use strict;
 use warnings;
 
+use Carp ();
 use ExtUtils::Typemaps;
 
 require ExtUtils::XSpp::Node::Type;
@@ -124,6 +125,7 @@ sub add_typemap_for_type {
 
 sub reset_typemaps {
   @Typemaps = ();
+  %TypemapsByName = ();
   add_default_typemaps();
 }
 
