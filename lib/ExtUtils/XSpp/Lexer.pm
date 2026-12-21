@@ -167,7 +167,7 @@ sub yylex {
     if( get_lex_mode( $_[0] ) eq 'special' ) {
       if( $$buf =~ s/^%}// ) {
         return ( 'CLSPECIAL', '%}' );
-      } elsif( $$buf =~ s/^([^\n]*)(\n|\z)// ) {
+      } elsif( $$buf =~ s/^([^\r\n]*)(\r\n|\r|\n|\z)// ) {
         my $line = $1;
         my $nl = $2;
 
@@ -188,7 +188,7 @@ sub yylex {
         my $v = $1;
         return ( 'INTEGER', $v ) if $v =~ /^[+-]?\d+$/;
         return ( 'FLOAT', $v );
-      } elsif( $$buf =~ s/^\/\/(.*)(?:\r\n|\r|\n|\z)// ) {
+      } elsif( $$buf =~ s/^\/\/([^\r\n]*)(?:\r\n|\r|\n|\z)// ) {
         return ( 'COMMENT', [ $1 ] );
       } elsif( $$buf =~ /^\/\*/ ) {
         my @rows;
@@ -209,7 +209,7 @@ sub yylex {
                       | :: | :
                        )//x ) {
         return ( $tokens{$1}, $1 );
-      } elsif( $$buf =~ s/^(INCLUDE(?:_COMMAND)?:.*)(?:\r\n|\r|\n|\z)// ) {
+      } elsif( $$buf =~ s/^(INCLUDE(?:_COMMAND)?:[^\r\n]*)(?:\r\n|\r|\n|\z)// ) {
         return ( 'RAW_CODE', "$1\n" );
       } elsif( $$buf =~ s/^([a-zA-Z_]\w*)// ) {
         return ( $1, $1 ) if exists $keywords{$1};
@@ -217,7 +217,7 @@ sub yylex {
         return ( 'ID', $1 );
       } elsif( $$buf =~ s/^("[^"]*")// ) {
         return ( 'QUOTED_STRING', $1 );
-      } elsif( $$buf =~ s/^(#\s*(if|ifdef|ifndef|else|elif|endif)\b.*)(?:\r\n|\r|\n|\z)// ) {
+      } elsif( $$buf =~ s/^(#\s*(if|ifdef|ifndef|else|elif|endif)\b[^\r\n]*)(?:\r\n|\r|\n|\z)// ) {
         my $symbol;
         if( $2 eq 'else' || $2 eq 'elif' || $2 eq 'endif' ) {
           pop_conditional( $_[0] );
@@ -227,7 +227,7 @@ sub yylex {
         }
 
         return ( 'PREPROCESSOR', [ $1, $symbol ] );
-      } elsif( $$buf =~ s/^(#.*)(?:\r\n|\r|\n|\z)// ) {
+      } elsif( $$buf =~ s/^(#[^\r\n]*)(?:\r\n|\r|\n|\z)// ) {
         return ( 'RAW_CODE', $1 );
       } else {
         die $$buf;

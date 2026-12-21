@@ -5,7 +5,7 @@ use warnings;
 use lib '.', 't/lib';
 use if -d 'blib' => 'blib';
 
-use Test::More tests => 47;
+use Test::More tests => 49;
 use File::Temp ();
 use File::Spec ();
 use File::Path ();
@@ -393,4 +393,24 @@ XSP
     like($@, qr/getter/, 'Member::_getter error mentions getter');
     eval { $m->_setter };
     like($@, qr/setter/, 'Member::_setter error mentions setter');
+}
+
+# 23. Lexer strips \r on CRLF lines (comments, preprocessor, INCLUDE, special)
+{
+    my $crlf = join("\r\n",
+        '%module{Foo};',
+        '// crlf comment',
+        '#include <stdio.h>',
+        '#ifdef SOME_FLAG',
+        'INCLUDE: other.xs',
+        '%{',
+        'int crlf_raw = 1;',
+        '%}',
+        '#endif',
+        '',
+    );
+    my $out = gen($crlf)->{'-'};
+    unlike($out, qr/\r/, 'CRLF input leaves no stray CR in generated output');
+    like($out, qr/#include <stdio\.h>\n.*int crlf_raw = 1;\n/s,
+        'CRLF directives and special blocks preserve content');
 }

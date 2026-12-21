@@ -7,8 +7,9 @@ Revision history for Perl extension ExtUtils::XSpp.
           missing newlines, missing handler argument validation, and
           missing Carp import in Exception.pm.
         - Fix multiple inheritance overwriting @ISA[0] instead of pushing.
-        - Fix lexer infinite loop and EOF handling without trailing newline,
-          and make get_lex_mode read the top of the mode stack.
+        - Fix lexer infinite loop, CRLF trailing-CR capture, and EOF
+          handling without trailing newline, and make get_lex_mode read
+          the top of the mode stack.
         - Fix value_list grammar typo ($_[3] instead of $_[2]) and allow
           double / long double in type_name (rejecting unsigned double).
         - Fix class_static method codegen and package_static ST() indexing.
