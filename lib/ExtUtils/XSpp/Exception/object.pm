@@ -20,6 +20,8 @@ sub handler_code {
 
   my $ctype = $this->cpp_type;
   my $pclass = $this->{PERL_EXCEPTION_CLASS};
+  Carp::croak("Missing Perl exception class for 'object' exception handler '" . ($this->name || '') . "'")
+    unless defined $pclass;
   $pclass =~ s/^\s+//;
   $pclass =~ s/\s+$//;
   my $code = <<HERE;
@@ -28,7 +30,7 @@ catch ($ctype& e) {
   SV* objsv;
   objsv = eval_pv("$pclass->new()", 1);
   errsv = get_sv("@", TRUE);
-  sv_setsv(errsv, exception_object);
+  sv_setsv(errsv, objsv);
   croak(NULL);
 }
 HERE

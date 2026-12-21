@@ -51,21 +51,15 @@ XSP
 %exception{myObj}{SomeExc}{object}{PerlExc};
 int foo() %catch{myObj};
 XSP
-    TODO: {
-        local $TODO = 'Bug 2: Exception::object references undeclared exception_object';
-        like($out, qr/sv_setsv\(errsv,\s*objsv\)/, 'Exception::object uses objsv');
-        unlike($out, qr/exception_object/, 'Exception::object does not reference exception_object');
-    }
+    like($out, qr/sv_setsv\(errsv,\s*objsv\)/, 'Exception::object uses objsv');
+    unlike($out, qr/exception_object/, 'Exception::object does not reference exception_object');
 
     my $empty_obj = ExtUtils::XSpp::Exception::object->new(
         name => 'emptyObj',
         type => ExtUtils::XSpp::Node::Type->new(base => 'SomeExc'),
     );
-    TODO: {
-        local $TODO = 'Bug 2: missing handler arg should croak cleanly without undef warnings';
-        eval { $empty_obj->handler_code };
-        like($@, qr/\S/, 'Exception::object croaks when Perl class is missing');
-    }
+    eval { $empty_obj->handler_code };
+    like($@, qr/\S/, 'Exception::object croaks when Perl class is missing');
 }
 
 # 3. Multiple inheritance uses av_push, not av_store(isa, 0, ...)
@@ -152,10 +146,7 @@ XSP
 die $x;%};
 int foo() %catch{myPerl};
 XSP
-    TODO: {
-        local $TODO = 'Bug 7: Exception::perlcode concatenates lines without newlines';
-        like($out, qr/"my \$x = 1;\\n"\n\s*"die \$x;"/, 'perlcode preserves newlines between C strings');
-    }
+    like($out, qr/"my \$x = 1;\\n"\n\s*"die \$x;"/, 'perlcode preserves newlines between C strings');
 }
 
 # 8. Node::Argument::print preserves default value 0

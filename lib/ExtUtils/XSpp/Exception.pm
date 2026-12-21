@@ -1,6 +1,7 @@
 package ExtUtils::XSpp::Exception;
 use strict;
 use warnings;
+use Carp ();
 
 require ExtUtils::XSpp::Exception::unknown;
 require ExtUtils::XSpp::Exception::simple;
@@ -273,6 +274,11 @@ sub add_exception {
 
   $ExceptionsByName{$exception->name} = $exception;
   #push @{$ExceptionsByType{$exception->print} }, $exception;
+  return();
+}
+
+sub reset_exceptions {
+  %ExceptionsByName = ();
   return();
 }
 

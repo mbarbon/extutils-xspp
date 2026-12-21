@@ -20,12 +20,15 @@ sub handler_code {
 
   my $ctype = $this->cpp_type;
   my $pcode = $this->{PERL_CODE};
+  Carp::croak("Missing Perl code for 'perlcode' exception handler '" . ($this->name || '') . "'")
+    unless defined $pcode;
+  $pcode =~ s/\r\n?/\n/g;
   $pcode =~ s/^\s+//;
   $pcode =~ s/\s+$//;
   $pcode =~ s/\\/\\\\/g;
   $pcode =~ s/"/\\"/g;
   my @lines = split /\n/, $pcode;
-  $pcode = '"' . join(qq{"\n"}, @lines) . qq{"};
+  $pcode = '"' . join(qq{\\n"\n"}, @lines) . qq{"};
   $pcode = $this->indent_code($pcode, 4);
   my $code = <<HERE;
 catch ($ctype& e) {
