@@ -7,9 +7,12 @@ use if -d 'blib' => 'blib';
 
 use Test::More tests => 2;
 use Test::Differences;
+use File::Spec ();
 use ExtUtils::XSpp::Driver;
 
-unlink $_ foreach 't/files/foo.h';
+my $foo_h = File::Spec->catfile( 't', 'files', 'foo.h' );
+unlink $foo_h;
+END { unlink $foo_h if defined $foo_h; }
 
 my $driver = ExtUtils::XSpp::Driver->new
   ( typemaps   => [ 't/files/typemap.xsp' ],

@@ -2,6 +2,7 @@
 
 use strict;
 use warnings;
+use lib q{.};
 use t::lib::XSP::Test tests => 5;
 
 run_diff xsp_stdout => 'expected';
