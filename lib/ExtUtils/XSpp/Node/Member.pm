@@ -93,7 +93,7 @@ sub _getter {
 sub _setter {
   my( $this ) = @_;
 
-  die 'Tried to create getter before adding member to a class'
+  die 'Tried to create setter before adding member to a class'
     unless $this->class;
   return $this->{_setter} if $this->{_setter};
 
@@ -130,8 +130,13 @@ sub _setter {
 
 sub _getter_code {
   my( $this ) = @_;
+  my $expr = 'THIS->' . $this->cpp_name;
+  my $tm = $this->typemap;
 
-  return [ sprintf 'RETVAL = THIS->%s', $this->cpp_name ];
+  if( defined $tm->call_function_code( '', '' ) ) {
+    return [ $tm->call_function_code( $expr, 'RETVAL' ) ];
+  }
+  return [ "RETVAL = $expr" ];
 }
 
 sub _getter_name {
@@ -143,8 +148,10 @@ sub _getter_name {
 
 sub _setter_code {
   my( $this ) = @_;
+  my $val = $this->typemap->call_parameter_code( 'value' );
+  $val = 'value' unless defined $val;
 
-  return [ sprintf 'THIS->%s = value', $this->cpp_name ];
+  return [ sprintf 'THIS->%s = %s', $this->cpp_name, $val ];
 }
 
 sub _setter_name {
