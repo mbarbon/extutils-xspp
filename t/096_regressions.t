@@ -117,12 +117,9 @@ class Foo {
     package_static int ps(int a);
 };
 XSP
-    TODO: {
-        local $TODO = 'Bug 6: class_static unimplemented and package_static ST() off-by-one';
-        like($out, qr/static int\s+Foo::cs/, 'class_static emits static return type');
-        like($out, qr/RETVAL = Foo::cs\(\s*a\s*\)/, 'class_static calls Foo::cs');
-        like($out, qr/check_int\(ST\(0\),\s*a\)/, 'package_static arg 0 uses ST(0)');
-    }
+    like($out, qr/static int\s+Foo::cs/, 'class_static emits static return type');
+    like($out, qr/RETVAL = Foo::cs\(\s*a\s*\)/, 'class_static calls Foo::cs');
+    like($out, qr/check_int\(ST\(0\),\s*a\)/, 'package_static arg 0 uses ST(0)');
 }
 
 # 7. Exception::perlcode joins lines with \n

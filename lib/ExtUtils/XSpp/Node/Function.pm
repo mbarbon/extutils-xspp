@@ -221,7 +221,7 @@ sub print {
   # compute the precall code, XS argument list and C++ argument list using
   # the typemap information
   if( $args && @$args ) {
-    my $has_self = $this->is_method ? 1 : 0;
+    my $has_self = ( $this->is_method && !$this->package_static ) ? 1 : 0;
     my( @arg_list, @call_arg_list );
     foreach my $i ( 0 .. $#$args ) {
       my $arg = ${$args}[$i];
@@ -252,10 +252,11 @@ sub print {
 
   my $retstr = $ret_typemap ? $ret_typemap->cpp_type : 'void';
 
-  # special case: constructors with name different from 'new'
-  # need to be declared 'static' in XS
-  if( $this->isa( 'ExtUtils::XSpp::Node::Constructor' ) &&
-      $this->perl_name ne $this->cpp_name ) {
+  # special case: constructors with name different from 'new' and
+  # class_static methods need to be declared 'static' in XS
+  if( ( $this->isa( 'ExtUtils::XSpp::Node::Constructor' ) &&
+        $this->perl_name ne $this->cpp_name ) ||
+      $this->class_static ) {
     $retstr = "static $retstr";
   }
 

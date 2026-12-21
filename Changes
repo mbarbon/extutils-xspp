@@ -11,6 +11,7 @@ Revision history for Perl extension ExtUtils::XSpp.
           and make get_lex_mode read the top of the mode stack.
         - Fix value_list grammar typo ($_[3] instead of $_[2]) and allow
           double / long double in basic_type.
+        - Fix class_static method codegen and package_static ST() indexing.
 
 0.19  Thu Jul  2 21:47:07 CEST 2026
         - Tentative fix for ExtUtils::ParseXS in blead.
