@@ -9,6 +9,8 @@ Revision history for Perl extension ExtUtils::XSpp.
         - Fix multiple inheritance overwriting @ISA[0] instead of pushing.
         - Fix lexer infinite loop and EOF handling without trailing newline,
           and make get_lex_mode read the top of the mode stack.
+        - Fix value_list grammar typo ($_[3] instead of $_[2]) and allow
+          double / long double in basic_type.
 
 0.19  Thu Jul  2 21:47:07 CEST 2026
         - Tentative fix for ExtUtils::ParseXS in blead.

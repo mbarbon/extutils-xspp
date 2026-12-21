@@ -102,10 +102,7 @@ XSP
 %typemap{Bar}{simple};
 void foo(Bar b = Bar(1, 2));
 XSP
-    TODO: {
-        local $TODO = 'Bug 5: value_list uses $_[2] (COMMA) instead of $_[3]';
-        like($out, qr/Bar\(1,\s*2\)/, 'multi-arg default value Bar(1, 2) preserved');
-    }
+    like($out, qr/Bar\(1,\s*2\)/, 'multi-arg default value Bar(1, 2) preserved');
 }
 
 # 6. class_static codegen & package_static ST() index
@@ -366,11 +363,8 @@ long double ld_id(long double x);
 XSP
     };
     my $out = $res ? $res->{'-'} : undef;
-    TODO: {
-        local $TODO = 'Bug 21: long double cannot be parsed in XSP.yp';
-        ok(!$@ && defined $out, 'long double parses cleanly');
-        like($out || '', qr/long double\s+ld_id\(\s*long double x\s*\)/, 'long double emitted');
-    }
+    ok(!$@ && defined $out, 'long double parses cleanly');
+    like($out || '', qr/long double\s+ld_id\(\s*long double x\s*\)/, 'long double emitted');
 }
 
 # 22. Node::Function arg_typemap(-1) and Node::Member::_setter error message

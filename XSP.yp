@@ -383,7 +383,8 @@ type_name:
   | 'unsigned' basic_type       { 'unsigned' . ' ' . $_[2] }
   ;
 
-basic_type:   'char' | 'int' | 'long' | 'short' | 'long' 'int' | 'short' 'int';
+basic_type:   'char' | 'int' | 'long' | 'short' | 'double'
+            | 'long' 'int' | 'short' 'int' | 'long' 'double' { 'long double' };
 
 template:
     class_name OPANG type_list CLANG   { make_template( $_[1], $_[3] ) }
@@ -440,7 +441,7 @@ value:          INTEGER
 
 value_list:
     value
-  | value_list COMMA value      { "$_[1], $_[2]" }
+  | value_list COMMA value      { "$_[1], $_[3]" }
   |                             { "" }
   ;
 
