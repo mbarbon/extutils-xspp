@@ -1,5 +1,9 @@
 Revision history for Perl extension ExtUtils::XSpp.
 
+(unreleased)
+        - Fix extra closing parenthesis in %alias croak() call.
+        - Fix %alias dispatch when return typemap uses call_function_code.
+
 0.19  Thu Jul  2 21:47:07 CEST 2026
         - Tentative fix for ExtUtils::ParseXS in blead.
 

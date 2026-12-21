@@ -85,7 +85,7 @@ boo( int a )
         RETVAL = baz2( a );
       }
       else
-        croak("Panic: Invalid invocation of function alias number %i!", (int)ix));
+        croak("Panic: Invalid invocation of function alias number %i!", (int)ix);
     }
     catch (std::exception& e) {
       croak("Caught C++ exception of type or derived from 'std::exception': %s", e.what());
@@ -150,7 +150,7 @@ boo( int a )
         RETVAL = baz2( a );
       }
       else
-        croak("Panic: Invalid invocation of function alias number %i!", (int)ix));
+        croak("Panic: Invalid invocation of function alias number %i!", (int)ix);
     }
     catch (std::exception& e) {
       croak("Caught C++ exception of type or derived from 'std::exception': %s", e.what());
@@ -221,7 +221,7 @@ Foo::bar( int a )
         RETVAL = THIS->baz( a );
       }
       else
-        croak("Panic: Invalid invocation of function alias number %i!", (int)ix));
+        croak("Panic: Invalid invocation of function alias number %i!", (int)ix);
     }
     catch (std::exception& e) {
       croak("Caught C++ exception of type or derived from 'std::exception': %s", e.what());

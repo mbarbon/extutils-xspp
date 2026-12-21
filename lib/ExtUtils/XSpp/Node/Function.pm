@@ -270,7 +270,11 @@ sub print {
     $ccode = 'delete THIS';
     $has_ret = 0;
   } elsif( $has_ret && defined $ret_typemap->call_function_code( '', '' ) ) {
-    $ccode = $ret_typemap->call_function_code( $ccode, 'RETVAL' );
+    if ($has_aliases) {
+      $ccode = $this->_generate_alias_conditionals($call_arg_list, 1, $ret_typemap);
+    } else {
+      $ccode = $ret_typemap->call_function_code( $ccode, 'RETVAL' );
+    }
   } elsif( $has_ret ) {
     if ($has_aliases) {
       $ccode = $this->_generate_alias_conditionals($call_arg_list, 1); # 1 == use RETVAL
@@ -454,21 +458,28 @@ Returns the generated code.
 
 =cut
 sub _generate_alias_conditionals {
-  my ($this, $call_arg_list, $use_retval) = @_;
+  my ($this, $call_arg_list, $use_retval, $ret_typemap) = @_;
   my $aliases = $this->{ALIAS};
 
+  my $use_cfc = $use_retval && $ret_typemap
+             && defined $ret_typemap->call_function_code('', '');
   my $retval_code = $use_retval ? "RETVAL = " : "";
-  my $buf = "if (ix == 0) {\n  $retval_code"
-            . $this->_call_code($call_arg_list)
-            . ";\n}\n";
+  my $primary_call = $this->_call_code($call_arg_list);
+  my $primary_stmt = $use_cfc
+    ? $ret_typemap->call_function_code($primary_call, 'RETVAL')
+    : $retval_code . $primary_call;
+
+  my $buf = "if (ix == 0) {\n  $primary_stmt;\n}\n";
   # order by ordinal for consistent hash-order-independent output
   foreach my $alias (sort {$aliases->{$a} <=> $aliases->{$b}} keys %$aliases)
   {
-    $buf .= "else if (ix == $aliases->{$alias}) {\n  "
-            . $retval_code . $this->_call_code_aliased($alias, $call_arg_list)
-            . ";\n}\n";
+    my $alias_call = $this->_call_code_aliased($alias, $call_arg_list);
+    my $alias_stmt = $use_cfc
+      ? $ret_typemap->call_function_code($alias_call, 'RETVAL')
+      : $retval_code . $alias_call;
+    $buf .= "else if (ix == $aliases->{$alias}) {\n  $alias_stmt;\n}\n";
   }
-  $buf .= "else\n  croak(\"Panic: Invalid invocation of function alias number %i!\", (int)ix))";
+  $buf .= "else\n  croak(\"Panic: Invalid invocation of function alias number %i!\", (int)ix)";
 
   # indent
   $buf =~ s/^/      /gm;

@@ -40,10 +40,7 @@ sub gen {
 %package{Foo};
 int foo(int a) %alias{bar = 1};
 XSP
-    TODO: {
-        local $TODO = 'Bug 1: extra closing paren in %alias croak()';
-        unlike($out, qr/\(int\)ix\)\)/, '%alias croak() has no extra closing paren');
-    }
+    unlike($out, qr/\(int\)ix\)\)/, '%alias croak() has no extra closing paren');
 }
 
 # 2. Exception::object emits objsv, not exception_object; missing arg croaks cleanly
@@ -201,11 +198,8 @@ class Foo {
     Foo& get_self() %alias{get_me = 1};
 };
 XSP
-    TODO: {
-        local $TODO = 'Bug 10: %alias ignored when call_function_code is defined';
-        like($out, qr/if\s*\(ix == 0\)/, '%alias with reference return dispatches ix == 0');
-        like($out, qr/else if\s*\(ix == 1\)/, '%alias with reference return dispatches ix == 1');
-    }
+    like($out, qr/if\s*\(ix == 0\)/, '%alias with reference return dispatches ix == 0');
+    like($out, qr/else if\s*\(ix == 1\)/, '%alias with reference return dispatches ix == 1');
 }
 
 # 11. Driver::generate prepends TYPEMAP to redirected file when '-' only has preamble
