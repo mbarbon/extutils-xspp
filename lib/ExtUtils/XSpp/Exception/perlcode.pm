@@ -3,7 +3,7 @@ use strict;
 use warnings;
 use base 'ExtUtils::XSpp::Exception';
 
-sub _dl { return defined( $_[0] ) && length( $_[0] ) ? $_[0] : undef }
+sub _dl { return defined( $_[0] ) && $_[0] =~ /\S/ ? $_[0] : undef }
 
 sub init {
   my $this = shift;

@@ -5,7 +5,7 @@ use warnings;
 use lib '.', 't/lib';
 use if -d 'blib' => 'blib';
 
-use Test::More tests => 44;
+use Test::More tests => 47;
 use File::Temp ();
 use File::Spec ();
 use File::Path ();
@@ -62,6 +62,9 @@ XSP
         eval { $pkg->new(name => "empty_$sub", type => $exc_t) };
         like($@, qr/\S/,
             "Exception::$sub croaks at init() when arg is missing");
+        eval { $pkg->new(name => "ws_$sub", type => $exc_t, arg1 => "  \n\t ") };
+        like($@, qr/\S/,
+            "Exception::$sub croaks at init() when arg is whitespace-only");
     }
 }
 
