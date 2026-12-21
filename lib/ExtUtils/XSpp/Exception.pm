@@ -277,6 +277,12 @@ sub add_exception {
   return();
 }
 
+=head2 reset_exceptions
+
+Clears the global registry of C<%exception> mappings.
+
+=cut
+
 sub reset_exceptions {
   %ExceptionsByName = ();
   return();

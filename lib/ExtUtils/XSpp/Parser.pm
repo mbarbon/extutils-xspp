@@ -111,7 +111,7 @@ sub get_data {
 
 =head2 ExtUtils::XSpp::Parser::get_errors
 
-Returns the parsing errors as an array.
+Returns the parsing error strings recorded during C<parse> as a list.
 
 =cut
 

@@ -576,7 +576,8 @@ function can be invoked as:
 =head2 class_static
 
 Returns whether the function is class static. A class static function
-can be invoked as:
+is emitted as a C<static> XSUB calling C<Class::method(...)> and can
+be invoked as:
 
     My::Package->Function( ... );
 

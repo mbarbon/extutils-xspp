@@ -13,7 +13,9 @@ Revision history for Perl extension ExtUtils::XSpp.
           double / long double in basic_type.
         - Fix class_static method codegen and package_static ST() indexing.
         - Fix Node::Argument::print dropping default 0, and preserve
-          pointer depth and pointer+reference in Node::Type.
+          pointer depth and pointer+reference (e.g. Foo*&) in Node::Type.
+        - Add Exception::reset_exceptions() and Node::Class::reset_classes()
+          and use them in the test harness.
         - Fix Typemap::reset_typemaps() clearing %TypemapsByName, import Carp
           in Typemap.pm, and delegate xs_*/name in Typemap::wrapper.
         - Fix Driver typemap parse error handling, MODULE=-targeted TYPEMAP

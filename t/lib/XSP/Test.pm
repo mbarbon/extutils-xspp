@@ -69,21 +69,29 @@ sub _munge_output($) {
 
 sub xsp_stdout {
     ExtUtils::XSpp::Typemap::reset_typemaps();
+    ExtUtils::XSpp::Exception::reset_exceptions();
+    ExtUtils::XSpp::Node::Class::reset_classes();
     @random_digits = @random_list;
     my $d = ExtUtils::XSpp::Driver->new( string => shift );
     my $out = $d->generate;
     ExtUtils::XSpp::Typemap::reset_typemaps();
+    ExtUtils::XSpp::Exception::reset_exceptions();
+    ExtUtils::XSpp::Node::Class::reset_classes();
 
     return _munge_output( $out->{'-'} );
 }
 
 sub xsp_file {
     ExtUtils::XSpp::Typemap::reset_typemaps();
+    ExtUtils::XSpp::Exception::reset_exceptions();
+    ExtUtils::XSpp::Node::Class::reset_classes();
     @random_digits = @random_list;
     my $name = Test::Base::filter_arguments();
     my $d = ExtUtils::XSpp::Driver->new( string => shift );
     my $out = $d->generate;
     ExtUtils::XSpp::Typemap::reset_typemaps();
+    ExtUtils::XSpp::Exception::reset_exceptions();
+    ExtUtils::XSpp::Node::Class::reset_classes();
 
     return _munge_output( $out->{$name} );
 }

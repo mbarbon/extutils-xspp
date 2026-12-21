@@ -3,9 +3,12 @@
 use strict;
 use warnings;
 use if -d 'blib' => 'blib';
-use Test::More tests => 21;
+use Test::More tests => 25;
 
 use ExtUtils::XSpp::Parser;
+use ExtUtils::XSpp::Exception;
+use ExtUtils::XSpp::Node::Class;
+use ExtUtils::XSpp::Node::Method;
 use ExtUtils::XSpp::Node::Type;
 use ExtUtils::XSpp::Node::Argument;
 use ExtUtils::XSpp::Typemap::simple;
@@ -78,4 +81,50 @@ use ExtUtils::XSpp::Typemap::wrapper;
     ok($w->type->equals($int_t), 'wrapper->type');
     is($w->cpp_type, 'int', 'wrapper->cpp_type');
     is($w->output_code, undef, 'wrapper->output_code');
+}
+
+# Exception::reset_exceptions
+{
+    ExtUtils::XSpp::Exception::reset_exceptions();
+    my $e = ExtUtils::XSpp::Exception::simple->new(
+        name => 'tmp_exc',
+        type => ExtUtils::XSpp::Node::Type->new(base => 'TmpExc'),
+    );
+    ExtUtils::XSpp::Exception->add_exception($e);
+    is(ExtUtils::XSpp::Exception->get_exception_for_name('tmp_exc'), $e,
+        'registered exception is retrievable');
+    ExtUtils::XSpp::Exception::reset_exceptions();
+    eval { ExtUtils::XSpp::Exception->get_exception_for_name('tmp_exc') };
+    like($@, qr/No Exception with the name tmp_exc/,
+        'reset_exceptions clears registry');
+}
+
+# Node::Class::reset_classes
+{
+    ExtUtils::XSpp::Node::Class::reset_classes();
+    my $m = ExtUtils::XSpp::Node::Method->new(
+        cpp_name => 'f',
+        ret_type => ExtUtils::XSpp::Node::Type->new(base => 'void'),
+    );
+    my $base = ExtUtils::XSpp::Node::Class->new(
+        cpp_name  => 'ResetBase',
+        perl_name => 'PerlResetBase',
+        methods   => [$m],
+    );
+    my $stub1 = ExtUtils::XSpp::Node::Class->new(cpp_name => 'ResetBase');
+    my $d1 = ExtUtils::XSpp::Node::Class->new(
+        cpp_name     => 'ResetDerived1',
+        base_classes => [$stub1],
+    );
+    is($d1->base_classes->[0]->perl_name, 'PerlResetBase',
+        'base class resolved from class registry');
+
+    ExtUtils::XSpp::Node::Class::reset_classes();
+    my $stub2 = ExtUtils::XSpp::Node::Class->new(cpp_name => 'ResetBase');
+    my $d2 = ExtUtils::XSpp::Node::Class->new(
+        cpp_name     => 'ResetDerived2',
+        base_classes => [$stub2],
+    );
+    is($d2->base_classes->[0]->perl_name, 'ResetBase',
+        'reset_classes clears class registry');
 }
